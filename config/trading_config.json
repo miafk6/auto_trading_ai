@@ -1,0 +1,26 @@
+{
+  "database": {
+    "root_path": "data/db",
+    "timeframes": ["1d", "1wk", "1h", "15m", "5m"]
+  },
+  "ml_model": {
+    "model_dir": "models",
+    "retrain_frequency_days": 30,
+    "min_prediction_threshold": 0.015,
+    "max_features": 50
+  },
+  "trading": {
+    "alpaca_base_url": "https://paper-api.alpaca.markets",
+    "max_positions": 20,
+    "max_portfolio_risk": 0.95,
+    "stop_loss_pct": 0.02,
+    "take_profit_pct": 0.05,
+    "dry_run": true
+  },
+  "pipeline": {
+    "data_collection_time": "17:00",
+    "feature_generation_time": "17:15", 
+    "ml_prediction_time": "17:30",
+    "health_check_time": "08:00"
+  }
+}

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ML Trading Dashboard (Paper)</title>
+<style>
+  :root { --bg:#131722; --panel:#1e222d; --muted:#8b92a6; --line:#2a2e39; --accent:#2962ff; --buy:#4caf50; --sell:#f44336; }
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:#d1d4dc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif}
+  .header{position:sticky;top:0;z-index:5;background:#151a24d9;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .wrap{max-width:1320px;margin:0 auto;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .logo{font-weight:700;color:var(--accent)}
+  .select,.input,.btn{background:#2a2e39;border:1px solid #434651;color:#d1d4dc;border-radius:8px;padding:8px 10px}
+  .btn{cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .grid{max-width:1320px;margin:16px auto;display:grid;grid-template-columns:1.8fr 1fr;gap:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .panel h3{margin:0 0 10px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .muted{color:var(--muted);font-size:.9rem}
+  .chart{height:520px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:.95rem}
+  .stat{display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding:6px 0}
+  .pill{padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:.85rem}
+  .buy{color:var(--buy)} .sell{color:var(--sell)} .hold{color:#aaa}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .orders{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .orders table{width:100%;border-collapse:collapse;font-size:.9rem}
+  .orders th,.orders td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+  @media (max-width:1100px){ .grid{grid-template-columns:1fr} .chart{height:460px} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="wrap">
+    <div class="logo">🤖 ML Trading (Paper)</div>
+    <div class="row">
+      <label class="muted">Ticker</label>
+      <select id="ticker" class="select"></select>
+      <label class="muted">Timeframe</label>
+      <select id="tf" class="select">
+        <option value="5m">5m</option>
+        <option value="15m" selected>15m</option>
+        <option value="1h">1h</option>
+        <option value="1d">1D</option>
+        <option value="1wk">1W</option>
+      </select>
+      <button id="refresh" class="btn">Refresh</button>
+      <span id="source" class="muted pill">trained</span>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <h3>ML Candles + BUY/SELL</h3>
+    <div id="chart" class="chart"></div>
+    <div class="row" style="margin-top:10px">
+      <div id="liveBox" class="muted">Live: <span id="liveAction" class="hold">HOLD</span> • <span id="liveConf">--%</span> • <span id="livePx">$0.00</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Account (Alpaca Paper)</h3>
+    <div class="kv">
+      <div class="muted">Status</div><div id="acc_status">-</div>
+      <div class="muted">Equity</div><div id="acc_equity">-</div>
+      <div class="muted">Cash</div><div id="acc_cash">-</div>
+      <div class="muted">Buying Power</div><div id="acc_bp">-</div>
+      <div class="muted">Portfolio Value</div><div id="acc_pv">-</div>
+    </div>
+
+    <h3 style="margin-top:12px">Auto-Trade</h3>
+    <div class="row">
+      <label class="muted">Enable for selected (ticker, TF)</label>
+      <input type="checkbox" id="autotrade"/>
+    </div>
+
+    <h3 style="margin-top:12px">Manual Order</h3>
+    <div class="grid2">
+      <div>
+        <label class="muted">Side</label>
+        <select id="order_side" class="select" style="width:100%">
+          <option>BUY</option>
+          <option>SELL</option>
+        </select>
+      </div>
+      <div>
+        <label class="muted">Notional ($)</label>
+        <input id="order_notional" class="input" type="number" step="1" min="1" value="1000" style="width:100%"/>
+      </div>
+    </div>
+    <button id="placeOrder" class="btn primary" style="margin-top:10px;width:100%">Place Market Order</button>
+
+    <h3 style="margin-top:12px">Recent Orders</h3>
+    <div class="orders">
+      <table>
+        <thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Status</th><th>Filled</th></tr></thead>
+        <tbody id="orders"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column:1/-1">
+    <h3>Notes</h3>
+    <div class="muted">This chart uses <b>/api/chart-data-trained</b> (no simulation). Live signals require your Alpaca bridge to POST bars to <code>/webhook/bar</code>.</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const API = location.origin;
+const tfMapDays = { "5m":5, "15m":7, "1h":15, "1d":60, "1wk":360 };
+
+const elTicker = document.getElementById('ticker');
+const elTf = document.getElementById('tf');
+const elRefresh = document.getElementById('refresh');
+const elSource = document.getElementById('source');
+const elAuto = document.getElementById('autotrade');
+
+// Account els
+const acc = {
+  status: document.getElementById('acc_status'),
+  equity: document.getElementById('acc_equity'),
+  cash: document.getElementById('acc_cash'),
+  bp: document.getElementById('acc_bp'),
+  pv: document.getElementById('acc_pv'),
+};
+
+// Orders
+const elOrders = document.getElementById('orders');
+const elSide = document.getElementById('order_side');
+const elNotional = document.getElementById('order_notional');
+const elPlace = document.getElementById('placeOrder');
+
+// Live box
+const liveAction = document.getElementById('liveAction');
+const liveConf = document.getElementById('liveConf');
+const livePx = document.getElementById('livePx');
+
+// Chart
+let chart, candles;
+
+function initChart(){
+  const c = document.getElementById('chart');
+  c.innerHTML = '';
+  chart = LightweightCharts.createChart(c, {
+    layout:{background:{type:'solid',color:'#1e222d'}, textColor:'#d1d4dc'},
+    rightPriceScale:{borderColor:'#2a2e39'},
+    timeScale:{borderColor:'#2a2e39', timeVisible:true, secondsVisible:false},
+    grid:{vertLines:{color:'#2a2e39'}, horzLines:{color:'#2a2e39'}},
+    crosshair:{mode: LightweightCharts.CrosshairMode.Normal},
+    width: c.clientWidth, height: c.clientHeight
+  });
+  candles = chart.addCandlestickSeries({
+    upColor:'#26a69a', downColor:'#ef5350', borderVisible:false, wickUpColor:'#26a69a', wickDownColor:'#ef5350'
+  });
+  window.addEventListener('resize', () => {
+    chart.applyOptions({ width: c.clientWidth, height: c.clientHeight });
+  });
+}
+
+async function fetchJSON(url, opts){
+  const r = await fetch(url, opts);
+  const t = await r.text();
+  try { return JSON.parse(t); } catch { throw new Error(t || r.statusText); }
+}
+
+async function loadTickers(){
+  const tf = elTf.value.toLowerCase();
+  const data = await fetchJSON(`${API}/api/trained-tickers?timeframe=${encodeURIComponent(tf)}`);
+  elTicker.innerHTML = data.tickers.map(t => `<option value="${t}">${t}</option>`).join('');
+  if (!elTicker.value && data.tickers.length) elTicker.value = data.tickers[0];
+}
+
+function markersFromSignals(list){
+  return (list||[]).map(s => ({
+    time: Number(s.time),
+    position: s.action === 'BUY' ? 'belowBar' : 'aboveBar',
+    color: s.action === 'BUY' ? '#4caf50' : '#f44336',
+    shape: s.action === 'BUY' ? 'arrowUp' : 'arrowDown',
+    text: `${s.action} ${(Number(s.confidence)*100).toFixed(0)}%`
+  }));
+}
+
+async function loadChart(){
+  const tf = elTf.value.toLowerCase();
+  const sym = elTicker.value || 'AAPL';
+  const days = tfMapDays[tf] || 7;
+  const url = `${API}/api/chart-data-trained/${encodeURIComponent(sym)}?timeframe=${encodeURIComponent(tf)}&days=${days}`;
+  const data = await fetchJSON(url);
+  elSource.textContent = data.source || 'trained';
+
+  const ohlc = (data.priceData||[]).map(d => ({
+    time:Number(d.time), open:Number(d.open), high:Number(d.high), low:Number(d.low), close:Number(d.close)
+  }));
+  candles.setData(ohlc);
+  candles.setMarkers(markersFromSignals(data.signalData||[]));
+}
+
+async function loadLive(){
+  const tf = elTf.value.toLowerCase();
+  const sym = elTicker.value || 'AAPL';
+  try{
+    const s = await fetchJSON(`${API}/api/live-signal/${encodeURIComponent(sym)}?timeframe=${encodeURIComponent(tf)}`);
+    const a = (s.action || 'HOLD').toUpperCase();
+    liveAction.textContent = a;
+    liveAction.className = (a==='BUY'?'buy':a==='SELL'?'sell':'hold');
+    liveConf.textContent = s.confidence != null ? `${(Number(s.confidence)*100).toFixed(0)}%` : '--%';
+    livePx.textContent = s.price != null ? `$${Number(s.price).toFixed(2)}` : '$0.00';
+  }catch(e){
+    liveAction.textContent = 'HOLD'; liveAction.className='hold'; liveConf.textContent='--%'; livePx.textContent='$0.00';
+  }
+}
+
+async function loadAccount(){
+  try{
+    const a = await fetchJSON(`${API}/api/alpaca/account`);
+    if (a.error){ for (const k in acc) acc[k].textContent='-'; return; }
+    acc.status.textContent = a.status;
+    acc.equity.textContent = `$${Number(a.equity).toFixed(2)}`;
+    acc.cash.textContent = `$${Number(a.cash).toFixed(2)}`;
+    acc.bp.textContent = `$${Number(a.buying_power).toFixed(2)}`;
+    acc.pv.textContent = `$${Number(a.portfolio_value).toFixed(2)}`;
+  }catch(e){
+    for (const k in acc) acc[k].textContent='-';
+  }
+}
+
+async function loadOrders(){
+  try{
+    const o = await fetchJSON(`${API}/api/alpaca/orders?limit=20`);
+    const rows = (o.orders||[]).map(x => {
+      const t = x.submitted_at ? new Date(x.submitted_at).toLocaleString() : '';
+      const filled = (x.filled_qty? x.filled_qty : '-') + (x.filled_avg_price? ` @ ${x.filled_avg_price}`:'');
+      return `<tr><td>${t}</td><td>${x.symbol}</td><td>${x.side}</td><td>${x.status}</td><td>${filled}</td></tr>`;
+    }).join('');
+    elOrders.innerHTML = rows || `<tr><td colspan="5" class="muted">No orders</td></tr>`;
+  }catch(e){
+    elOrders.innerHTML = `<tr><td colspan="5" class="muted">Cannot load orders</td></tr>`;
+  }
+}
+
+async function syncAutotradeUI(){
+  const tf = elTf.value.toLowerCase();
+  const sym = elTicker.value || 'AAPL';
+  const st = await fetchJSON(`${API}/api/autotrade?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(tf)}`);
+  elAuto.checked = !!st.enabled;
+}
+async function setAutotrade(enabled){
+  const tf = elTf.value.toLowerCase();
+  const sym = elTicker.value || 'AAPL';
+  await fetchJSON(`${API}/api/autotrade`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({symbol:sym, timeframe:tf, enabled:Boolean(enabled)})
+  });
+}
+
+async function placeOrder(){
+  const sym = elTicker.value || 'AAPL';
+  const side = elSide.value.toUpperCase();
+  const notional = Number(elNotional.value || 0);
+  if (!notional || notional <= 0){ alert('Enter a positive notional.'); return; }
+  const res = await fetchJSON(`${API}/api/alpaca/order`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({symbol:sym, side, notional})
+  });
+  if (res.error){ alert('Order error: '+res.error); } else { alert('Order submitted!'); }
+  await loadOrders(); await loadAccount();
+}
+
+// Events
+elTf.addEventListener('change', async () => { await loadTickers(); initChart(); await loadChart(); await loadLive(); await syncAutotradeUI(); });
+elTicker.addEventListener('change', async () => { initChart(); await loadChart(); await loadLive(); await syncAutotradeUI(); });
+elRefresh.addEventListener('click', async () => { await loadChart(); await loadLive(); });
+elAuto.addEventListener('change', async ()=> { await setAutotrade(elAuto.checked); });
+elPlace.addEventListener('click', placeOrder);
+
+// Startup
+(async function(){
+  initChart();
+  await loadTickers();
+  await loadChart();
+  await loadLive();
+  await loadAccount();
+  await loadOrders();
+  await syncAutotradeUI();
+  // Polls
+  setInterval(loadLive, 15000);
+  setInterval(loadAccount, 30000);
+  setInterval(loadOrders, 45000);
+})();
+</script>
+</body>
+</html>

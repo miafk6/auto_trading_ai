@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ML Trading Dashboard (Paper)</title>
+<style>
+  :root {
+    --bg:#0d1117; --panel:#161b22; --muted:#7d8590; --line:#30363d;
+    --accent:#58a6ff; --buy:#3fb950; --sell:#f85149; --warning:#d29922;
+    --text:#e6edf3; --text-muted:#8b949e; --border:#21262d;
+    --success:#238636; --error:#da3633;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif; line-height:1.5;}
+  .header{position:sticky;top:0;z-index:100;background:rgba(13,17,23,.95);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .header-content{max-width:1400px;margin:0 auto;padding:16px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+  .logo{font-weight:600;font-size:18px;color:var(--accent);display:flex;align-items:center;gap:8px;}
+  .status-indicator{width:8px;height:8px;border-radius:50%;background:var(--success);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+  .control-group{display:flex;align-items:flex-start;gap:8px;position:relative;}
+  .label{color:var(--text-muted);font-size:14px;font-weight:500;margin-top:8px;}
+  .select,.input,.btn{background:var(--panel);border:1px solid var(--border);color:var(--text);
+    border-radius:6px;padding:8px 12px;font-size:14px;transition:all .2s ease;}
+  .input{width:220px;}
+  .select:hover,.input:hover{border-color:var(--line);}
+  .select:focus,.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(88,166,255,.1);}
+  .btn{cursor:pointer;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:all .2s ease;}
+  .btn:hover{background:var(--line);transform:translateY(-1px);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn.primary:hover{background:#4493e0;border-color:#4493e0;}
+  .btn.success{background:var(--buy);border-color:var(--buy);color:#fff;}
+  .btn.danger{background:var(--sell);border-color:var(--sell);color:#fff;}
+  .pill{padding:4px 8px;border-radius:12px;font-size:12px;font-weight:500;background:var(--panel);border:1px solid var(--border);}
+  .main-grid{max-width:1400px;margin:20px auto;display:grid;grid-template-columns:2fr 1fr;gap:20px;padding:0 20px;}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .panel-header{margin:0 0 16px 0;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:space-between;}
+  .chart-container{height:500px;border-radius:6px;overflow:hidden;border:1px solid var(--border);}
+  .live-status{margin-top:12px;padding:12px;background:var(--bg);border-radius:6px;border:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+  .status-item{display:flex;align-items:center;gap:6px;font-size:14px;}
+  .action-badge{padding:4px 8px;border-radius:4px;font-weight:600;font-size:12px;text-transform:uppercase;}
+  .action-buy{background:var(--buy);color:#fff;} .action-sell{background:var(--sell);color:#fff;} .action-hold{background:var(--muted);color:#fff;}
+  .account-grid{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;margin-bottom:20px;}
+  .account-label{color:var(--text-muted);font-size:14px;}
+  .account-value{font-weight:600;text-align:right;}
+  .account-status{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:500;text-transform:uppercase;}
+  .status-active{background:var(--success);color:#fff;} .status-inactive{background:var(--error);color:#fff;}
+  .autotrade-section{margin:20px 0;padding:16px;background:var(--bg);border-radius:6px;border:1px solid var(--border);}
+  .autotrade-toggle{display:flex;align-items:center;gap:12px;}
+  .switch{position:relative;display:inline-block;width:44px;height:24px;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background-color:var(--muted);transition:.3s;border-radius:24px;}
+  .slider:before{position:absolute;content:"";height:18px;width:18px;left:3px;bottom:3px;background-color:#fff;transition:.3s;border-radius:50%;}
+  input:checked + .slider{background-color:var(--accent);} input:checked + .slider:before{transform:translateX(20px);}
+  .manual-order{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+  .order-input{display:flex;flex-direction:column;gap:6px;}
+  .orders-table{max-height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;background:var(--bg);}
+  .orders-table table{width:100%;border-collapse:collapse;font-size:13px;}
+  .orders-table th,.orders-table td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+  .orders-table th{background:var(--panel);font-weight:600;color:var(--text-muted);position:sticky;top:0;}
+  .orders-table tbody tr:hover{background:var(--panel);}
+  .order-side{font-weight:600;text-transform:uppercase;}
+  .side-buy{color:var(--buy);} .side-sell{color:var(--sell);}
+  .loading{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-radius:50%;border-top-color:var(--accent);animation:spin 1s ease-in-out infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .error-message{background:rgba(248,81,73,.1);border:1px solid var(--sell);color:var(--sell);padding:12px;border-radius:6px;margin:12px 0;font-size:14px;}
+  .success-message{background:rgba(63,185,80,.1);border:1px solid var(--buy);color:var(--buy);padding:12px;border-radius:6px;margin:12px 0;font-size:14px;}
+  .notes-panel{grid-column:1 / -1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;}
+  .notes-content{color:var(--text-muted);font-size:14px;line-height:1.6;}
+  .notes-content code{background:var(--panel);padding:2px 4px;border-radius:3px;font-family:'SF Mono',Monaco,'Cascadia Code','Roboto Mono',Consolas,'Courier New',monospace;}
+  /* search dropdown */
+  .search-wrap{position:relative;}
+  .suggestions{position:absolute;top:100%;left:0;right:0;background:var(--panel);border:1px solid var(--border);
+    border-top:none;max-height:260px;overflow-y:auto;z-index:50;border-radius:0 0 6px 6px;display:none;}
+  .suggestions.open{display:block;}
+  .suggestions div{padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--border);font-size:14px;}
+  .suggestions div:hover{background:var(--line);}
+  .suggestions .empty{color:var(--text-muted);text-align:center;}
+  .suggestions .highlighted{background:var(--line);}
+  .timeframe-badges{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+  .tf-badge{padding:6px 12px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border);
+    background:var(--panel);color:var(--text-muted);cursor:pointer;transition:all .2s ease;}
+  .tf-badge:hover{border-color:var(--accent);color:var(--text);}
+  .tf-badge.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .quick-actions{display:flex;gap:8px;margin-top:12px;}
+  .quick-btn{padding:6px 12px;font-size:12px;border-radius:4px;}
+  @media (max-width:1200px){.main-grid{grid-template-columns:1fr}.chart-container{height:400px}.manual-order{grid-template-columns:1fr}}
+  @media (max-width:768px){.header-content{padding:12px 16px}.controls{width:100%;justify-content:space-between}.main-grid{margin:16px auto;padding:0 16px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-content">
+    <div class="logo">
+      ?? ML Trading Dashboard
+      <div class="status-indicator" id="connectionStatus"></div>
+    </div>
+    <div class="controls">
+      <div class="control-group">
+        <div class="label">Ticker</div>
+        <div class="search-wrap">
+          <input id="tickerSearch" class="input" type="text" placeholder="Search symbol (e.g., AAPL)"/>
+          <div id="tickerSuggestions" class="suggestions"></div>
+        </div>
+      </div>
+      <div class="control-group">
+        <label class="label">Timeframe</label>
+        <select id="timeframe" class="select">
+          <option value="5m">5 minutes</option>
+          <option value="15m" selected>15 minutes</option>
+          <option value="1h">1 hour</option>
+          <option value="1d">1 day</option>
+          <option value="1wk">1 week</option>
+        </select>
+      </div>
+      <button id="refresh" class="btn">
+        <span id="refreshIcon">??</span>
+        Refresh
+      </button>
+      <span id="dataSource" class="pill">Loading...</span>
+    </div>
+  </div>
+</div>
+
+<div class="main-grid">
+  <div class="panel">
+    <h3 class="panel-header">
+      Price Chart & ML Signals
+      <span id="lastUpdate" class="label"></span>
+    </h3>
+    
+    <!-- Quick timeframe selection -->
+    <div class="timeframe-badges">
+      <div class="tf-badge" data-tf="5m">5m</div>
+      <div class="tf-badge active" data-tf="15m">15m</div>
+      <div class="tf-badge" data-tf="1h">1h</div>
+      <div class="tf-badge" data-tf="1d">1d</div>
+      <div class="tf-badge" data-tf="1wk">1w</div>
+    </div>
+	
+	<!-- Add this after the timeframe badges -->
+	
+	<div class="data-mode-toggle" style="margin-bottom: 16px;">
+	<label class="switch">
+    <input type="checkbox" id="liveDataToggle">
+    <span class="slider"></span>
+	</label>
+	<span style="margin-left: 12px; font-size: 14px;">
+    <strong>Live Predictions</strong> (Show post-training performance)
+	</span>
+	</div>
+    
+    <div id="chart" class="chart-container"></div>
+    <div class="live-status">
+      <div class="status-item">
+        <span class="label">Live Signal:</span>
+        <span id="liveAction" class="action-badge action-hold">HOLD</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Confidence:</span>
+        <span id="liveConfidence">--</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Price:</span>
+        <span id="livePrice">$0.00</span>
+      </div>
+    </div>
+    
+    <div class="quick-actions">
+      <button id="buyQuick" class="btn success quick-btn">Quick Buy</button>
+      <button id="sellQuick" class="btn danger quick-btn">Quick Sell</button>
+      <button id="closePosition" class="btn quick-btn">Close Position</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 class="panel-header">Account & Trading</h3>
+    <div class="account-grid">
+      <div class="account-label">Status:</div>
+      <div class="account-value">
+        <span id="accountStatus" class="account-status status-inactive">DISCONNECTED</span>
+      </div>
+      <div class="account-label">Equity:</div>
+      <div class="account-value" id="accountEquity">--</div>
+      <div class="account-label">Cash:</div>
+      <div class="account-value" id="accountCash">--</div>
+      <div class="account-label">Buying Power:</div>
+      <div class="account-value" id="accountBuyingPower">--</div>
+      <div class="account-label">Portfolio Value:</div>
+      <div class="account-value" id="portfolioValue">--</div>
+    </div>
+
+    <div class="autotrade-section">
+      <div class="autotrade-toggle">
+        <label class="switch">
+          <input type="checkbox" id="autotradeToggle"><span class="slider"></span>
+        </label>
+        <div>
+          <div style="font-weight:600;">Auto-Trading</div>
+          <div class="label" style="font-size:12px;">Enable ML-driven orders for selected pair</div>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="margin:20px 0 12px 0;font-size:16px;">Manual Order</h4>
+    <div class="manual-order">
+      <div class="order-input">
+        <label class="label">Side</label>
+        <select id="orderSide" class="select">
+          <option value="BUY">Buy</option>
+          <option value="SELL">Sell</option>
+        </select>
+      </div>
+      <div class="order-input">
+        <label class="label">Amount ($)</label>
+        <input id="orderAmount" class="input" type="number" step="100" min="1" value="1000"/>
+      </div>
+    </div>
+    <button id="placeOrder" class="btn primary" style="width:100%;">Place Market Order</button>
+
+    <h4 style="margin:20px 0 12px 0;font-size:16px;">Recent Orders</h4>
+    <div class="orders-table">
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Symbol</th><th>Side</th><th>Status</th><th>Filled</th></tr>
+        </thead>
+        <tbody id="ordersTableBody">
+          <tr>
+            <td colspan="5" style="text-align:center;color:var(--text-muted);">
+              <div class="loading" style="margin:12px auto;"></div>
+              Loading orders...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="main-grid" style="margin-top:0;">
+  <div class="notes-panel">
+    <h4 style="margin:0 0 12px 0;font-size:16px;">System Information</h4>
+    <div class="notes-content">
+      This dashboard uses trained ML models to generate trading signals.
+      Live data requires the Alpaca bridge posting bars to <code>/webhook/bar</code>.
+      Currently running in <strong>paper trading mode</strong> for safe testing.
+      <br><br>
+      <strong>Trading Strategies by Timeframe:</strong><br>
+      • <code>5m, 15m, 1h</code> - Day trading with quick entries/exits<br>
+      • <code>1h, 1d</code> - Swing trading for medium-term moves<br>
+      • <code>1d, 1wk</code> - Position trading for long-term trends
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+class MLTradingDashboard {
+  constructor() {
+    this.API_BASE = window.location.origin;
+    // Days of history for markers per TF
+    this.TIMEFRAME_MAP = { "5m": 10, "15m": 10, "1h": 15, "1d": 60, "1wk": 360 };
+
+    this.state = {
+      currentTicker: '',
+      initialized: false,
+      searching: false,
+      autoRefresh: true
+    };
+
+    this.chart = null;
+    this.candlestickSeries = null;
+    this.isLoading = false;
+    this.updateIntervals = new Map();
+    this.debug = false;
+
+    this.initializeElements();
+    this.testChartLibrary();
+    this.initializeChart();
+    this.bindEvents();
+    this.startApplication();
+  }
+
+  log(msg, type='info'){ 
+    if(this.debug){
+      console.log(`[${new Date().toLocaleTimeString()}] ${type.toUpperCase()}: ${msg}`);
+    } 
+  }
+
+  testChartLibrary() {
+    if (typeof LightweightCharts === 'undefined') {
+      this.showError('Chart library failed to load. Please refresh.');
+      return false;
+    }
+    return true;
+  }
+
+  initializeElements() {
+    this.elements = {
+      tickerSearch: document.getElementById('tickerSearch'),
+      tickerSuggestions: document.getElementById('tickerSuggestions'),
+      timeframe: document.getElementById('timeframe'),
+      refresh: document.getElementById('refresh'),
+      dataSource: document.getElementById('dataSource'),
+      connectionStatus: document.getElementById('connectionStatus'),
+      lastUpdate: document.getElementById('lastUpdate'),
+      liveAction: document.getElementById('liveAction'),
+      liveConfidence: document.getElementById('liveConfidence'),
+      livePrice: document.getElementById('livePrice'),
+      accountStatus: document.getElementById('accountStatus'),
+      accountEquity: document.getElementById('accountEquity'),
+      accountCash: document.getElementById('accountCash'),
+      accountBuyingPower: document.getElementById('accountBuyingPower'),
+      portfolioValue: document.getElementById('portfolioValue'),
+      autotradeToggle: document.getElementById('autotradeToggle'),
+      orderSide: document.getElementById('orderSide'),
+      orderAmount: document.getElementById('orderAmount'),
+      placeOrder: document.getElementById('placeOrder'),
+      ordersTableBody: document.getElementById('ordersTableBody'),
+      refreshIcon: document.getElementById('refreshIcon'),
+      buyQuick: document.getElementById('buyQuick'),
+      sellQuick: document.getElementById('sellQuick'),
+      closePosition: document.getElementById('closePosition')
+    };
+  }
+
+  initializeChart() {
+    const container = document.getElementById('chart');
+    container.innerHTML = '';
+    if (typeof LightweightCharts === 'undefined') return;
+
+    this.chart = LightweightCharts.createChart(container, {
+      layout: { background: { type: 'solid', color: '#161b22' }, textColor: '#e6edf3' },
+      rightPriceScale: { borderColor: '#30363d', textColor: '#7d8590' },
+      timeScale: { borderColor: '#30363d', textColor: '#7d8590', timeVisible: true, secondsVisible: false },
+      grid: { vertLines: { color: '#21262d' }, horzLines: { color: '#21262d' } },
+      crosshair: {
+        mode: LightweightCharts.CrosshairMode.Normal,
+        vertLine: { color: '#58a6ff', labelBackgroundColor: '#58a6ff' },
+        horzLine: { color: '#58a6ff', labelBackgroundColor: '#58a6ff' }
+      },
+      width: container.clientWidth,
+      height: container.clientHeight
+    });
+
+    this.candlestickSeries = this.chart.addCandlestickSeries({
+      upColor: '#3fb950', downColor: '#f85149', borderVisible: false,
+      wickUpColor: '#3fb950', wickDownColor: '#f85149'
+    });
+
+    const ro = new ResizeObserver(() => {
+      this.chart && this.chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+    });
+    ro.observe(container);
+  }
+
+  bindEvents() {
+    // Timeframe badge clicks
+    document.querySelectorAll('.tf-badge').forEach(badge => {
+      badge.addEventListener('click', (e) => {
+        const tf = e.target.getAttribute('data-tf');
+        if (tf) {
+          this.elements.timeframe.value = tf;
+          this.updateTimeframeBadges();
+          this.onTimeframeChange();
+        }
+      });
+    });
+
+    // timeframe dropdown changes
+    this.elements.timeframe.addEventListener('change', () => {
+      this.updateTimeframeBadges();
+      this.onTimeframeChange();
+    });
+
+    // search input with debounce
+    let debounceId = null;
+    this.elements.tickerSearch.addEventListener('input', (e) => {
+      const q = (e.target.value || '').toUpperCase().replace(/[^A-Z0-9\.\-\_]/g, '').trim();
+      e.target.value = q;
+      clearTimeout(debounceId);
+      if (!q) { this.closeSuggestions(); return; }
+      debounceId = setTimeout(() => this.searchTickers(q), 180);
+    });
+
+    this.elements.tickerSearch.addEventListener('focus', () => {
+      const q = this.elements.tickerSearch.value.trim();
+      if (q) this.searchTickers(q);
+    });
+
+    this.elements.tickerSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const t = this.elements.tickerSearch.value.trim().toUpperCase();
+        this.attemptLoadSelectedTicker(t);
+      } else if (e.key === 'Escape') {
+        this.closeSuggestions();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.navigateSuggestions(e.key === 'ArrowDown' ? 1 : -1);
+      }
+    });
+
+    // click outside to close suggestions
+    document.addEventListener('click', (e) => {
+      const wrap = this.elements.tickerSuggestions;
+      const inp = this.elements.tickerSearch;
+      if (!wrap.contains(e.target) && e.target !== inp) this.closeSuggestions();
+    });
+
+    // refresh
+    this.elements.refresh.addEventListener('click', () => this.refreshData());
+
+    // autotrade + order
+    this.elements.autotradeToggle.addEventListener('change', () => this.toggleAutotrade());
+    this.elements.placeOrder.addEventListener('click', () => this.placeManualOrder());
+
+    // quick action buttons
+    this.elements.buyQuick.addEventListener('click', () => this.quickOrder('BUY'));
+    this.elements.sellQuick.addEventListener('click', () => this.quickOrder('SELL'));
+    this.elements.closePosition.addEventListener('click', () => this.closePosition());
+  }
+
+  updateTimeframeBadges() {
+    const currentTf = this.elements.timeframe.value;
+    document.querySelectorAll('.tf-badge').forEach(badge => {
+      badge.classList.toggle('active', badge.getAttribute('data-tf') === currentTf);
+    });
+  }
+
+  navigateSuggestions(direction) {
+    const suggestions = this.elements.tickerSuggestions.querySelectorAll('div[data-sym]');
+    if (!suggestions.length) return;
+
+    let current = this.elements.tickerSuggestions.querySelector('.highlighted');
+    let index = current ? Array.from(suggestions).indexOf(current) : -1;
+    
+    if (current) current.classList.remove('highlighted');
+    
+    index += direction;
+    if (index < 0) index = suggestions.length - 1;
+    if (index >= suggestions.length) index = 0;
+    
+    suggestions[index].classList.add('highlighted');
+    suggestions[index].scrollIntoView({ block: 'nearest' });
+    
+    // Update input value
+    this.elements.tickerSearch.value = suggestions[index].getAttribute('data-sym');
+  }
+
+  async startApplication() {
+    try {
+      // pick a reasonable default ticker only once on first load
+      const tf = this.elements.timeframe.value.toLowerCase();
+      const defaultCandidates = ['AAPL','MSFT','SPY','TSLA'];
+      let picked = '';
+      
+      for (const sym of defaultCandidates) {
+        if (await this.checkTicker(sym, tf)) { 
+          picked = sym; 
+          break; 
+        }
+      }
+      
+      if (!picked) {
+        const list = await this.searchTickers('A', true);
+        picked = (list && list[0]) ? list[0] : '';
+      }
+      
+      if (picked) {
+        this.state.currentTicker = picked;
+        this.elements.tickerSearch.value = picked;
+        await this.loadChart();
+        await this.loadLiveSignal();
+        await this.loadAutotradeStatus();
+      } else {
+        this.showError('No tickers available to display for the selected timeframe.');
+      }
+
+      await this.loadAccount();
+      await this.loadOrders();
+
+      this.updateConnectionStatus(true);
+      this.startPeriodicUpdates();
+      this.updateLastUpdateTime();
+      this.updateTimeframeBadges();
+      this.state.initialized = true;
+    } catch (e) {
+      this.updateConnectionStatus(false);
+      this.showError('Failed to initialize dashboard');
+    }
+  }
+
+  startPeriodicUpdates() {
+    if (!this.state.autoRefresh) return;
+    
+    this.updateIntervals.set('live', setInterval(() => this.loadLiveSignal(), 15000));
+    this.updateIntervals.set('account', setInterval(() => this.loadAccount(), 30000));
+    this.updateIntervals.set('orders', setInterval(() => this.loadOrders(), 45000));
+  }
+
+  async fetchJSON(url, options = {}) {
+    const response = await fetch(url, { 
+      ...options, 
+      headers: { 'Content-Type': 'application/json', ...(options.headers||{}) } 
+    });
+    const text = await response.text();
+    if (!response.ok) throw new Error(`HTTP ${response.status}: ${text}`);
+    try { 
+      return JSON.parse(text); 
+    } catch { 
+      throw new Error(`Invalid JSON response: ${text.slice(0,120)}`); 
+    }
+  }
+
+  async searchTickers(query, silent = false) {
+    const timeframe = this.elements.timeframe.value.toLowerCase();
+    
+    if (this.state.searching) return [];
+    this.state.searching = true;
+    
+    try {
+      const url = `${this.API_BASE}/api/search-tickers?timeframe=${encodeURIComponent(timeframe)}&q=${encodeURIComponent(query)}&limit=50`;
+      const res = await this.fetchJSON(url);
+      const list = Array.isArray(res.tickers) ? res.tickers : [];
+      
+      if (!silent) {
+        this.renderSuggestions(list);
+        if (list.includes(query.toUpperCase())) {
+          this.highlightFirstSuggestion();
+        }
+      }
+      
+      return list;
+    } catch(e) {
+      if (!silent) this.renderSuggestions([]);
+      return [];
+    } finally {
+      this.state.searching = false;
+    }
+  }
+
+  renderSuggestions(list) {
+    const box = this.elements.tickerSuggestions;
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">No matches for this timeframe</div>`;
+      box.classList.add('open');
+      return;
+    }
+    box.innerHTML = list.map(sym => `<div data-sym="${sym}">${sym}</div>`).join('');
+    box.classList.add('open');
+
+    // attach click handlers
+    [...box.querySelectorAll('div[data-sym]')].forEach(el => {
+      el.onclick = () => {
+        const sym = el.getAttribute('data-sym');
+        this.closeSuggestions();
+        this.elements.tickerSearch.value = sym;
+        this.attemptLoadSelectedTicker(sym);
+      };
+    });
+  }
+
+  highlightFirstSuggestion() {
+    const first = this.elements.tickerSuggestions.querySelector('div[data-sym]');
+    if (first) {
+      first.classList.add('highlighted');
+    }
+  }
+
+  closeSuggestions() {
+    this.elements.tickerSuggestions.classList.remove('open');
+    this.elements.tickerSuggestions.innerHTML = '';
+  }
+
+  async checkTicker(ticker, timeframe) {
+    try {
+      const res = await this.fetchJSON(`${this.API_BASE}/api/check-ticker?ticker=${encodeURIComponent(ticker)}&timeframe=${encodeURIComponent(timeframe)}`);
+      return !!res.available;
+    } catch { 
+      return false; 
+    }
+  }
+
+  async attemptLoadSelectedTicker(ticker) {
+    const tf = this.elements.timeframe.value.toLowerCase();
+    const t = (ticker || '').toUpperCase().trim();
+    
+    if (!t) {
+      this.showError('Enter a ticker symbol.');
+      return;
+    }
+
+    this.setLoadingState(true);
+    
+    try {
+      const available = await this.checkTicker(t, tf);
+      if (!available) {
+        this.showError(`"${t}" is not available for ${tf} timeframe. Try a different ticker or timeframe.`);
+        return;
+      }
+
+      // Success - update state and load data
+      this.state.currentTicker = t;
+      this.elements.tickerSearch.value = t;
+      this.closeSuggestions();
+      
+      // Load all data for the new ticker
+      await Promise.all([
+        this.loadChart(),
+        this.loadLiveSignal(),
+        this.loadAutotradeStatus()
+      ]);
+      
+      this.showSuccess(`Loaded ${t} for ${tf} timeframe`);
+      
+    } catch (error) {
+      this.showError(`Failed to load ${t}: ${error.message}`);
+    } finally {
+      this.setLoadingState(false);
+    }
+  }
+
+  async onTimeframeChange() {
+    const newTf = this.elements.timeframe.value.toLowerCase();
+    const currentTicker = this.state.currentTicker;
+
+    // Always check if current ticker is available in new timeframe
+    if (currentTicker) {
+      const available = await this.checkTicker(currentTicker, newTf);
+      if (available) {
+        // Current ticker works with new timeframe - reload data
+        await Promise.all([
+          this.loadChart(),
+          this.loadLiveSignal(),
+          this.loadAutotradeStatus()
+        ]);
+        this.showSuccess(`Switched to ${newTf} timeframe for ${currentTicker}`);
+        return;
+      } else {
+        // Current ticker not available - show warning but don't auto-switch
+        this.showError(`"${currentTicker}" is not available for ${newTf}. Please search for a different ticker.`);
+        // Clear the chart to avoid confusion
+        if (this.candlestickSeries) {
+          this.candlestickSeries.setData([]);
+          this.candlestickSeries.setMarkers([]);
+        }
+        this.resetLiveSignal();
+        return;
+      }
+    }
+
+    // No current ticker - try to find a default one for this timeframe
+    const defaultCandidates = ['AAPL', 'MSFT', 'SPY', 'TSLA'];
+    for (const sym of defaultCandidates) {
+      if (await this.checkTicker(sym, newTf)) {
+        this.state.currentTicker = sym;
+        this.elements.tickerSearch.value = sym;
+        await Promise.all([
+          this.loadChart(),
+          this.loadLiveSignal(),
+          this.loadAutotradeStatus()
+        ]);
+        return;
+      }
+    }
+
+    // No defaults work - try getting first available ticker
+    const list = await this.searchTickers('A', true);
+    if (list.length) {
+      this.state.currentTicker = list[0];
+      this.elements.tickerSearch.value = list[0];
+      await Promise.all([
+        this.loadChart(),
+        this.loadLiveSignal(),
+        this.loadAutotradeStatus()
+      ]);
+    } else {
+      this.showError(`No tickers available for ${newTf} timeframe.`);
+    }
+  }
+
+  async loadChart() {
+    if (this.isLoading) return;
+    this.setLoadingState(true);
+    
+    try {
+        const ticker = this.state.currentTicker || this.elements.tickerSearch.value.trim().toUpperCase() || 'AAPL';
+        const timeframe = this.elements.timeframe.value.toLowerCase();
+        const days = this.TIMEFRAME_MAP[timeframe] || 7;
+
+        // FIX: Try live data first, then fall back to trained data
+        let data;
+        let dataSource = 'unknown';
+        
+        try {
+            // Try live data endpoint
+            const liveResponse = await this.fetchJSON(`${this.API_BASE}/api/chart-data-live/${encodeURIComponent(ticker)}?timeframe=${encodeURIComponent(timeframe)}`);
+            data = liveResponse;
+            dataSource = 'live';
+        } catch (liveError) {
+            console.log('Live data not available, trying trained data:', liveError.message);
+            
+            // Fallback to trained data
+            try {
+                const trainedResponse = await this.fetchJSON(`${this.API_BASE}/api/chart-data-trained/${encodeURIComponent(ticker)}?timeframe=${encodeURIComponent(timeframe)}&days=${days}`);
+                data = trainedResponse;
+                dataSource = 'trained';
+            } catch (trainedError) {
+                throw new Error(`No data available: Live (${liveError.message}), Trained (${trainedError.message})`);
+            }
+        }
+
+        // FIX: Validate data structure
+        if (!data || !data.priceData || !Array.isArray(data.priceData)) {
+            throw new Error('Invalid data structure received from server');
+        }
+
+        if (data.priceData.length === 0) {
+            throw new Error('No price data available for this ticker/timeframe');
+        }
+
+        // FIX: Ensure data is properly formatted for the chart
+        const priceData = data.priceData.map(bar => ({
+            time: Number(bar.time),
+            open: Number(bar.open),
+            high: Number(bar.high), 
+            low: Number(bar.low),
+            close: Number(bar.close)
+        })).filter(bar => 
+            !isNaN(bar.time) && !isNaN(bar.open) && 
+            !isNaN(bar.high) && !isNaN(bar.low) && !isNaN(bar.close)
+        );
+
+        if (priceData.length === 0) {
+            throw new Error('No valid price data after filtering');
+        }
+
+        // Update chart
+        this.candlestickSeries.setData(priceData);
+        
+        // FIX: Handle markers safely
+        if (data.signalData && Array.isArray(data.signalData)) {
+            const markers = this.createMarkers(data.signalData);
+            this.candlestickSeries.setMarkers(markers);
+        }
+
+        // Update data source indicator
+        this.elements.dataSource.textContent = `${dataSource} (${data.data_points} bars)`;
+        this.updateLastUpdateTime();
+        
+        logger.info(`Chart loaded: ${ticker} ${timeframe} (${dataSource})`);
+        
+    } catch (e) {
+        console.error('Chart loading error:', e);
+        this.showError(`Failed to load chart data: ${e.message}`);
+    } finally {
+        this.setLoadingState(false);
+    }
+}
+
+
+  createMarkers(signals) {
+    if (!signals || !signals.length) return [];
+    return signals.map(s => {
+      const action = (s.action || s.type || '').toUpperCase();
+      const isBuy = action === 'BUY';
+      const pct = (s.confidence != null) ? `${(Number(s.confidence)*100).toFixed(0)}%` : '';
+      return {
+        time: Number(s.time),
+        position: isBuy ? 'belowBar' : 'aboveBar',
+        color: isBuy ? '#3fb950' : '#f85149',
+        shape: isBuy ? 'arrowUp' : 'arrowDown',
+        text: `${action}${pct ? ' ' + pct : ''}`
+      };
+    });
+  }
+
+  async loadLiveSignal() {
+    const ticker = this.state.currentTicker || this.elements.tickerSearch.value.trim().toUpperCase();
+    if (!ticker) return this.resetLiveSignal();
+    try {
+      const timeframe = this.elements.timeframe.value.toLowerCase();
+      const signal = await this.fetchJSON(`${this.API_BASE}/api/live-signal/${encodeURIComponent(ticker)}?timeframe=${encodeURIComponent(timeframe)}`);
+      this.updateLiveSignal(signal);
+    } catch {
+      this.resetLiveSignal();
+    }
+  }
+
+  updateLiveSignal(signal) {
+    const action = (signal.action || 'HOLD').toUpperCase();
+    this.elements.liveAction.textContent = action;
+    this.elements.liveAction.className = `action-badge action-${action.toLowerCase()}`;
+    this.elements.liveConfidence.textContent = signal.confidence != null ? `${(Number(signal.confidence)*100).toFixed(0)}%` : '--';
+    this.elements.livePrice.textContent = signal.price != null ? `${Number(signal.price).toFixed(2)}` : '$0.00';
+  }
+
+  resetLiveSignal() {
+    this.elements.liveAction.textContent = 'HOLD';
+    this.elements.liveAction.className = 'action-badge action-hold';
+    this.elements.liveConfidence.textContent = '--';
+    this.elements.livePrice.textContent = '$0.00';
+  }
+
+  async loadAccount() {
+    try {
+        console.log("Loading account from:", `${this.API_BASE}/api/alpaca/account`);
+        const account = await this.fetchJSON(`${this.API_BASE}/api/alpaca/account`);
+        
+        console.log("Account response:", account);
+        
+        if (account.error) { 
+            console.error("Account error:", account.error);
+            this.resetAccountDisplay(); 
+            return; 
+        }
+        
+        this.elements.accountStatus.textContent = account.status || 'UNKNOWN';
+        this.elements.accountStatus.className = `account-status ${account.status === 'ACTIVE' ? 'status-active' : 'status-inactive'}`;
+        
+        // Fix the currency symbols
+        this.elements.accountEquity.textContent = '$' + Number(account.equity || 0).toLocaleString('en-US',{minimumFractionDigits:2});
+        this.elements.accountCash.textContent = '$' + Number(account.cash || 0).toLocaleString('en-US',{minimumFractionDigits:2});
+        this.elements.accountBuyingPower.textContent = '$' + Number(account.buying_power || 0).toLocaleString('en-US',{minimumFractionDigits:2});
+        this.elements.portfolioValue.textContent = '$' + Number(account.portfolio_value || 0).toLocaleString('en-US',{minimumFractionDigits:2});
+        
+    } catch (error) {
+        console.error("Account loading failed:", error);
+        this.resetAccountDisplay(); 
+    }
+}
+
+  resetAccountDisplay() {
+    this.elements.accountStatus.textContent = 'DISCONNECTED';
+    this.elements.accountStatus.className = 'account-status status-inactive';
+    this.elements.accountEquity.textContent = '--';
+    this.elements.accountCash.textContent = '--';
+    this.elements.accountBuyingPower.textContent = '--';
+    this.elements.portfolioValue.textContent = '--';
+  }
+
+  async loadOrders() {
+    try {
+      const data = await this.fetchJSON(`${this.API_BASE}/api/alpaca/orders?limit=20`);
+      const rows = (data.orders||[]).map(o => {
+        const time = o.submitted_at ? new Date(o.submitted_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '--';
+        const filled = o.filled_qty ? `${o.filled_qty}${o.filled_avg_price ? ` @ ${Number(o.filled_avg_price).toFixed(2)}` : ''}` : '--';
+        const sideClass = (o.side || '').toLowerCase() === 'buy' ? 'side-buy' : 'side-sell';
+        return `<tr><td>${time}</td><td>${o.symbol || '--'}</td><td class="order-side ${sideClass}">${o.side || '--'}</td><td>${o.status || '--'}</td><td>${filled}</td></tr>`;
+      }).join('');
+      this.elements.ordersTableBody.innerHTML = rows || `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No recent orders</td></tr>`;
+    } catch {
+      this.elements.ordersTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--sell);padding:20px;">Error loading orders</td></tr>`;
+    }
+  }
+
+  async loadAutotradeStatus() {
+    try {
+      const ticker = this.state.currentTicker;
+      if (!ticker) { 
+        this.elements.autotradeToggle.checked = false; 
+        return; 
+      }
+      const timeframe = this.elements.timeframe.value.toLowerCase();
+      const status = await this.fetchJSON(`${this.API_BASE}/api/autotrade?symbol=${encodeURIComponent(ticker)}&timeframe=${encodeURIComponent(timeframe)}`);
+      this.elements.autotradeToggle.checked = Boolean(status.enabled);
+    } catch {
+      this.elements.autotradeToggle.checked = false;
+    }
+  }
+
+  async toggleAutotrade() {
+    try {
+      const ticker = this.state.currentTicker;
+      const timeframe = this.elements.timeframe.value.toLowerCase();
+      const enabled = this.elements.autotradeToggle.checked;
+      if (!ticker) { 
+        this.elements.autotradeToggle.checked = false; 
+        this.showError('Please select a ticker first');
+        return; 
+      }
+      await this.fetchJSON(`${this.API_BASE}/api/autotrade`, { 
+        method:'POST', 
+        body: JSON.stringify({ symbol:ticker, timeframe, enabled }) 
+      });
+      this.showSuccess(`Auto-trading ${enabled ? 'enabled' : 'disabled'} for ${ticker} (${timeframe})`);
+    } catch (e) {
+      this.showError(`Failed to update auto-trading: ${e.message}`);
+      this.elements.autotradeToggle.checked = !this.elements.autotradeToggle.checked;
+    }
+  }
+
+  async placeManualOrder() {
+    const ticker = this.state.currentTicker || this.elements.tickerSearch.value.trim().toUpperCase();
+    const side = this.elements.orderSide.value.toUpperCase();
+    const amount = Number(this.elements.orderAmount.value);
+    
+    if (!ticker) return this.showError('Please choose a ticker');
+    if (!amount || amount <= 0) return this.showError('Please enter a valid amount');
+
+    try {
+      this.elements.placeOrder.disabled = true;
+      this.elements.placeOrder.innerHTML = '<div class="loading"></div> Placing Order...';
+      
+      const result = await this.fetchJSON(`${this.API_BASE}/api/alpaca/order`, {
+        method:'POST', 
+        body: JSON.stringify({ symbol:ticker, side, notional:amount })
+      });
+      
+      if (result.error) throw new Error(result.error);
+      this.showSuccess(`${side} order placed for ${ticker} (${amount})`);
+      
+      // Refresh account and orders
+      await Promise.all([this.loadAccount(), this.loadOrders()]);
+      
+    } catch (e) {
+      this.showError(`Order failed: ${e.message}`);
+    } finally {
+      this.elements.placeOrder.disabled = false;
+      this.elements.placeOrder.innerHTML = 'Place Market Order';
+    }
+  }
+
+  async quickOrder(side) {
+    const ticker = this.state.currentTicker;
+    if (!ticker) {
+      this.showError('Please select a ticker first');
+      return;
+    }
+    
+    // Use default amount for quick orders
+    const amount = 1000;
+    
+    try {
+      const result = await this.fetchJSON(`${this.API_BASE}/api/alpaca/order`, {
+        method:'POST', 
+        body: JSON.stringify({ symbol:ticker, side, notional:amount })
+      });
+      
+      if (result.error) throw new Error(result.error);
+      this.showSuccess(`Quick ${side} order placed for ${ticker} (${amount})`);
+      
+      // Refresh account and orders
+      await Promise.all([this.loadAccount(), this.loadOrders()]);
+      
+    } catch (e) {
+      this.showError(`Quick order failed: ${e.message}`);
+    }
+  }
+
+  async closePosition() {
+    const ticker = this.state.currentTicker;
+    if (!ticker) {
+      this.showError('Please select a ticker first');
+      return;
+    }
+    
+    // This would require position data from the server
+    // For now, just show a placeholder
+    this.showError('Close position feature requires position data from server');
+  }
+
+  async refreshData() {
+    this.setLoadingState(true);
+    try {
+      await Promise.all([
+        this.loadChart(),
+        this.loadLiveSignal(),
+        this.loadAccount(),
+        this.loadOrders()
+      ]);
+      this.showSuccess('Data refreshed successfully');
+    } catch (e) {
+      this.showError('Failed to refresh data');
+    } finally {
+      this.setLoadingState(false);
+    }
+  }
+
+  setLoadingState(loading) { 
+    this.isLoading = loading; 
+    this.elements.refreshIcon.style.animation = loading ? 'spin 1s linear infinite' : ''; 
+  }
+
+  updateConnectionStatus(connected) { 
+    this.elements.connectionStatus.style.background = connected ? 'var(--success)' : 'var(--error)'; 
+  }
+
+  updateLastUpdateTime() { 
+    this.elements.lastUpdate.textContent = `Updated: ${new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`; 
+  }
+
+  showError(m) { this.showMessage(m,'error'); }
+  showSuccess(m) { this.showMessage(m,'success'); }
+  
+  showMessage(message, type) {
+    // Remove existing messages
+    document.querySelectorAll('.error-message,.success-message').forEach(el => el.remove());
+    
+    const el = document.createElement('div'); 
+    el.className = `${type}-message`; 
+    el.textContent = message;
+    
+    // Insert after header
+    document.querySelector('.header').insertAdjacentElement('afterend', el); 
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => el.remove(), 5000);
+  }
+
+  destroy() { 
+    // Clear all intervals
+    this.updateIntervals.forEach(i => clearInterval(i)); 
+    this.updateIntervals.clear(); 
+    
+    // Destroy chart
+    if (this.chart) this.chart.remove(); 
+  }
+}
+
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof LightweightCharts === 'undefined') {
+    const c = document.getElementById('chart');
+    if (c) c.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--error);text-align:center;">
+      <div><div style="font-size:18px;margin-bottom:8px;">Chart Library Error</div><div style="font-size:14px;">LightweightCharts failed to load</div></div></div>`;
+    return;
+  }
+  
+  try { 
+    window.dashboard = new MLTradingDashboard(); 
+  } catch (e) {
+    console.error('Failed to initialize dashboard:', e);
+    document.body.innerHTML = `<div style="padding:20px;color:#f85149;">Failed to initialize dashboard: ${e.message}</div>`;
+  }
+});
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => { 
+  if (window.dashboard) window.dashboard.destroy(); 
+});
+</script>
+</body>
+</html>

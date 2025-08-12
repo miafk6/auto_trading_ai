@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TradingView + ML Signals</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.1/lightweight-charts.standalone.production.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; background:#131722; color:#d1d4dc; }
+    .header { background:rgba(19,23,34,.95); backdrop-filter:blur(10px); padding:15px 20px; border-bottom:1px solid #2a2e39; position:sticky; top:0; z-index:10; }
+    .header-content { max-width:1400px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .logo { font-weight:700; color:#2962ff; }
+    .controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .ticker-select { background:#2a2e39; color:#d1d4dc; border:1px solid #434651; border-radius:6px; padding:8px 12px; font-size:14px; }
+    .ml-status { display:flex; align-items:center; gap:8px; background:#2a2e39; padding:8px 12px; border-radius:6px; font-size:13px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; background:#f44336; }
+    .status-ok { background:#4caf50 !important; }
+    .main { max-width:1400px; margin:0 auto; padding:20px; display:grid; grid-template-columns:1fr 360px; gap:20px; min-height:calc(100vh - 72px); }
+    .chart-card { background:#1e222d; border:1px solid #2a2e39; border-radius:8px; overflow:hidden; display:flex; flex-direction:column; }
+    .chart-header { padding:12px 16px; background:#2a2e39; border-bottom:1px solid #434651; display:flex; align-items:center; justify-content:space-between; }
+    .chart-controls { display:flex; gap:8px; align-items:center; }
+    .btn-tf { background:transparent; color:#787b86; border:1px solid #434651; border-radius:4px; padding:4px 8px; font-size:12px; cursor:pointer; }
+    .btn-tf.active, .btn-tf:hover { background:#2962ff; color:#fff; border-color:#2962ff; }
+    .btn-primary { background:#2962ff; color:#fff; border:none; border-radius:4px; padding:6px 10px; font-size:12px; cursor:pointer; }
+    .chart-wrap { position:relative; height:600px; }
+    .legend { position:absolute; top:10px; left:10px; background:rgba(19,23,34,.9); border:1px solid #2a2e39; border-radius:6px; padding:8px 10px; font-size:12px; z-index:2; }
+    .legend-item { display:flex; align-items:center; gap:8px; }
+    .dot { width:12px; height:12px; border-radius:50%; }
+    .dot-buy { background:#4caf50; }
+    .dot-sell { background:#f44336; }
+    .loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; color:#787b86; background:transparent; z-index:1; }
+    .spinner { border:2px solid #2a2e39; border-top:2px solid #2962ff; border-radius:50%; width:20px; height:20px; animation:spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .side { background:#1e222d; border:1px solid #2a2e39; border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:16px; height:fit-content; }
+    .panel-title { font-weight:600; }
+    .current-signal { background:#2a2e39; border-radius:6px; padding:14px; text-align:center; }
+    .badge { display:inline-block; padding:8px 14px; border-radius:18px; font-weight:700; font-size:14px; margin-bottom:6px; }
+    .badge-buy { background:#4caf50; color:#fff; }
+    .badge-sell { background:#f44336; color:#fff; }
+    .badge-none { background:#555; color:#fff; }
+    .metrics { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .metric { background:#2a2e39; border-radius:6px; padding:10px; text-align:center; }
+    .metric-value { font-size:1.25rem; font-weight:700; }
+    .metric-label { color:#787b86; font-size:.8rem; margin-top:3px; }
+    .signal-list { max-height:220px; overflow:auto; border-top:1px solid #2a2e39; }
+    .signal-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #2a2e39; font-size:.92rem; }
+    .buy { color:#4caf50; } .sell { color:#f44336; }
+    @media (max-width:1024px){ .main { grid-template-columns:1fr; } .chart-wrap{ height:520px; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-content">
+      <div class="logo">TradingView + ML Signals</div>
+      <div class="controls">
+        <select class="ticker-select" id="tickerSelect" onchange="changeTicker()">
+          <option value="AAPL">Apple (AAPL)</option>
+          <option value="TSLA">Tesla (TSLA)</option>
+          <option value="MSFT">Microsoft (MSFT)</option>
+          <option value="GOOGL">Alphabet (GOOGL)</option>
+          <option value="NVDA">NVIDIA (NVDA)</option>
+          <option value="META">Meta (META)</option>
+          <option value="AMZN">Amazon (AMZN)</option>
+        </select>
+        <div class="ml-status">
+          <div id="statusDot" class="status-dot"></div>
+          <span id="statusText">Backend: Disconnected</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div id="chartTitle">AAPL - Apple Inc. with ML Signals</div>
+        <div class="chart-controls">
+          <button class="btn-tf" onclick="changeTimeframe('1m', this)">1m</button>
+          <button class="btn-tf" onclick="changeTimeframe('5m', this)">5m</button>
+          <button class="btn-tf" onclick="changeTimeframe('15m', this)">15m</button>
+          <button class="btn-tf active" onclick="changeTimeframe('1h', this)">1h</button>
+          <button class="btn-tf" onclick="changeTimeframe('4h', this)">4h</button>
+          <button class="btn-tf" onclick="changeTimeframe('1D', this)">1D</button>
+          <button id="signalsToggle" class="btn-primary" onclick="toggleSignals()">Hide Signals</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <div id="chart" style="width:100%; height:100%;"></div>
+        <div id="legend" class="legend">
+          <div class="legend-item"><span class="dot dot-buy"></span><span>BUY</span></div>
+          <div class="legend-item" style="margin-top:6px;"><span class="dot dot-sell"></span><span>SELL</span></div>
+        </div>
+        <div id="loading" class="loading" style="display:none;">
+          <div class="spinner"></div>
+          <div>Loading chart data…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel-title">ML Predictions</div>
+      <div class="current-signal">
+        <div id="signalBadge" class="badge badge-none">NO SIGNAL</div>
+        <div style="font-size:.9rem; color:#787b86;">Confidence: <span id="confidenceText">—</span></div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div id="todaySignals" class="metric-value">0</div>
+          <div class="metric-label">Signals Today</div>
+        </div>
+        <div class="metric">
+          <div id="accuracy" class="metric-value">—</div>
+          <div class="metric-label">Accuracy</div>
+        </div>
+        <div class="metric">
+          <div id="lastPrice" class="metric-value">$0.00</div>
+          <div class="metric-label">Last Price</div>
+        </div>
+        <div class="metric">
+          <div id="lastUpdate" class="metric-value">--:--</div>
+          <div class="metric-label">Last Update</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title" style="margin-bottom:6px;">Recent Signals</div>
+        <div id="signalList" class="signal-list"></div>
+      </div>
+
+      <button class="btn-primary" onclick="exportCSV()">Export Signals CSV</button>
+    </div>
+  </div>
+
+  <script>
+    // ========= CONFIG =========
+    const backendUrl = 'http://localhost:8000'; // <-- set your backend base URL
+    const timeframeSeconds = { '1m':60, '5m':300, '15m':900, '1h':3600, '4h':14400, '1D':86400 };
+
+    // ========= STATE =========
+    let chart, candlestickSeries;
+    let currentTicker = 'AAPL';
+    let currentTimeframe = '1h';
+    let showSignals = true;
+    let updateTimer = null;
+    let signalHistory = []; // only BUY/SELL records
+
+    // ========= CHART INIT =========
+    function initChart() {
+      const el = document.getElementById('chart');
+      chart = LightweightCharts.createChart(el, {
+        width: el.clientWidth, height: el.clientHeight,
+        layout: { background:{ color:'#1e222d' }, textColor:'#d1d4dc' },
+        grid: { vertLines:{ color:'#2a2e39' }, horzLines:{ color:'#2a2e39' } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        rightPriceScale: { borderColor:'#485c7b' },
+        timeScale: { borderColor:'#485c7b', timeVisible:true, secondsVisible:false },
+      });
+
+      candlestickSeries = chart.addCandlestickSeries({
+        upColor:'#4caf50', downColor:'#f44336',
+        borderUpColor:'#4caf50', borderDownColor:'#f44336',
+        wickUpColor:'#4caf50', wickDownColor:'#f44336',
+      });
+
+      window.addEventListener('resize', () => {
+        chart.applyOptions({ width: el.clientWidth, height: el.clientHeight });
+      });
+    }
+
+    // ========= FETCH & UPDATE =========
+    function updateStatus(ok) {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      if (ok) { dot.classList.add('status-ok'); text.textContent = 'Backend: Connected'; }
+      else { dot.classList.remove('status-ok'); text.textContent = 'Backend: Disconnected (simulated)'; }
+    }
+
+    function normalizeUnixSeconds(t) {
+      // accept seconds or ms; convert to seconds int
+      if (typeof t !== 'number') return t;
+      return t > 1e12 ? Math.floor(t / 1000) : t;
+    }
+
+    async function updateChart() {
+      const loading = document.getElementById('loading');
+      loading.style.display = 'flex';
+      try {
+        const res = await fetch(`${backendUrl}/api/chart-data/${currentTicker}?tf=${encodeURIComponent(currentTimeframe)}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        // Expecting:
+        // data.priceData: [{time(sec|ms), open, high, low, close}]
+        // data.signalData: [{time(sec|ms), type:'BUY'|'SELL'|'HOLD', confidence:0..1, price:number}]
+        const priceData = (data.priceData || []).map(d => ({ ...d, time: normalizeUnixSeconds(d.time) }));
+        candlestickSeries.setData(priceData);
+
+        const rawSignals = (data.signalData || []).map(s => ({ ...s, time: normalizeUnixSeconds(s.time) }));
+        const tradeSignals = rawSignals.filter(s => s.type === 'BUY' || s.type === 'SELL');
+
+        if (showSignals && tradeSignals.length) {
+          addMarkers(tradeSignals);
+        } else {
+          candlestickSeries.setMarkers([]); // no HOLDs, clear if none
+        }
+
+        updatePanels(priceData, tradeSignals);
+        updateStatus(true);
+      } catch (err) {
+        console.warn('Backend failed, using simulated data:', err);
+        updateStatus(false);
+        const { priceData, signalData } = generateSimulated();
+        candlestickSeries.setData(priceData);
+        if (showSignals) addMarkers(signalData);
+        updatePanels(priceData, signalData);
+      } finally {
+        document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+        loading.style.display = 'none';
+      }
+    }
+
+    // ========= MARKERS & PANELS =========
+    function addMarkers(signals) {
+      const buy = signals.filter(s => s.type === 'BUY').map(s => ({
+        time: s.time, position:'belowBar', color:'#4caf50', shape:'arrowUp',
+        text:`BUY\n${Math.round((s.confidence ?? 0)*100)}%`,
+        size:1,
+      }));
+      const sell = signals.filter(s => s.type === 'SELL').map(s => ({
+        time: s.time, position:'aboveBar', color:'#f44336', shape:'arrowDown',
+        text:`SELL\n${Math.round((s.confidence ?? 0)*100)}%`,
+        size:1,
+      }));
+      candlestickSeries.setMarkers([...buy, ...sell].sort((a,b)=>a.time-b.time));
+      signalHistory = [...signalHistory, ...signals].slice(-100);
+    }
+
+    function updatePanels(priceData, signals) {
+      // last price
+      if (priceData.length) {
+        const last = priceData[priceData.length-1].close;
+        document.getElementById('lastPrice').textContent = `$${(+last).toFixed(2)}`;
+      }
+
+      // latest BUY/SELL (ignore HOLDs entirely)
+      const latest = [...signals].sort((a,b)=>a.time-b.time).pop();
+      const badge = document.getElementById('signalBadge');
+      const confText = document.getElementById('confidenceText');
+
+      if (!latest) {
+        badge.className = 'badge badge-none';
+        badge.textContent = 'NO SIGNAL';
+        confText.textContent = '—';
+      } else {
+        const confPct = Math.round((latest.confidence ?? 0) * 100);
+        confText.textContent = `${confPct}%`;
+        if (latest.type === 'BUY') { badge.className = 'badge badge-buy'; badge.textContent = 'BUY'; }
+        else { badge.className = 'badge badge-sell'; badge.textContent = 'SELL'; }
+      }
+
+      // signals today
+      const startOfDay = Math.floor(new Date(new Date().setHours(0,0,0,0)).getTime()/1000);
+      const today = signals.filter(s => s.time >= startOfDay);
+      document.getElementById('todaySignals').textContent = today.length;
+
+      // accuracy (optional: if backend returns .accuracy, show it)
+      const accEl = document.getElementById('accuracy');
+      if (typeof window.backendAccuracy === 'number') {
+        accEl.textContent = `${Math.round(window.backendAccuracy*100)}%`;
+      } else {
+        accEl.textContent = '—';
+      }
+
+      // recent signals list (latest 10 BUY/SELL)
+      const list = document.getElementById('signalList');
+      const recent = [...signals].slice(-10).reverse();
+      list.innerHTML = recent.map(s => `
+        <div class="signal-row">
+          <span class="${s.type.toLowerCase()}">${s.type}</span>
+          <span>${new Date((s.time)*1000).toLocaleTimeString()}</span>
+        </div>
+      `).join('');
+    }
+
+    // ========= UI ACTIONS =========
+    function changeTicker() {
+      currentTicker = document.getElementById('tickerSelect').value;
+      const names = {
+        AAPL:'Apple Inc.', TSLA:'Tesla Inc.', MSFT:'Microsoft Corp.',
+        GOOGL:'Alphabet Inc.', NVDA:'NVIDIA Corp.', META:'Meta Platforms Inc.',
+        AMZN:'Amazon.com Inc.',
+      };
+      document.getElementById('chartTitle').textContent = `${currentTicker} - ${names[currentTicker] || currentTicker} with ML Signals`;
+      signalHistory = [];
+      updateChart();
+    }
+
+    function changeTimeframe(tf, el) {
+      currentTimeframe = tf;
+      document.querySelectorAll('.btn-tf').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      updateChart();
+    }
+
+    function toggleSignals() {
+      showSignals = !showSignals;
+      const btn = document.getElementById('signalsToggle');
+      const legend = document.getElementById('legend');
+      if (showSignals) {
+        btn.textContent = 'Hide Signals';
+        legend.style.display = 'block';
+        updateChart();
+      } else {
+        btn.textContent = 'Show Signals';
+        legend.style.display = 'none';
+        candlestickSeries.setMarkers([]);
+      }
+    }
+
+    function exportCSV() {
+      const signals = signalHistory.filter(s => s.type === 'BUY' || s.type === 'SELL');
+      if (!signals.length) { alert('No BUY/SELL signals to export'); return; }
+      const rows = ['Time,Ticker,Timeframe,Signal,Confidence,Price'];
+      for (const s of signals) {
+        const iso = new Date(s.time * 1000).toISOString();
+        rows.push(`${iso},${currentTicker},${currentTimeframe},${s.type},${Math.round((s.confidence ?? 0)*100)}%,${(s.price ?? 0).toFixed(2)}`);
+      }
+      const blob = new Blob([rows.join('\n')], { type:'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `signals_${currentTicker}_${currentTimeframe}_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ========= SIMULATION (fallback) =========
+    function generateSimulated() {
+      const outPrices = [];
+      const outSignals = [];
+      const now = Math.floor(Date.now()/1000);
+      const step = timeframeSeconds[currentTimeframe] || 3600;
+      let base = 150 + Math.random()*50;
+
+      for (let i=240; i>=0; i--) {
+        const t = now - i*step;
+        const drift = Math.sin(i*0.03)*0.001;
+        const vol = 0.008 + Math.random()*0.012;
+        base *= (1 + drift + (Math.random()-0.5)*vol);
+        const open = base;
+        const high = base*(1+Math.random()*0.01);
+        const low  = base*(1-Math.random()*0.01);
+        const close = low + Math.random()*(high-low);
+        outPrices.push({ time:t, open:+open.toFixed(2), high:+high.toFixed(2), low:+low.toFixed(2), close:+close.toFixed(2) });
+
+        // Simulate BUY/SELL only (no HOLD)
+        if (i % 10 === 0) {
+          const up = close > open * 1.002;
+          const down = close < open * 0.998;
+          if (up || down) {
+            outSignals.push({
+              time: t,
+              type: up ? 'BUY' : 'SELL',
+              confidence: 0.6 + Math.random()*0.35,
+              price: close
+            });
+          }
+        }
+        base = close;
+      }
+      return { priceData: outPrices, signalData: outSignals };
+    }
+
+    // ========= AUTO UPDATE =========
+    function startAuto() {
+      if (updateTimer) clearInterval(updateTimer);
+      updateTimer = setInterval(updateChart, 60_000);
+    }
+
+    // ========= BOOT =========
+    document.addEventListener('DOMContentLoaded', () => {
+      initChart();
+      updateChart();
+      startAuto();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (updateTimer) clearInterval(updateTimer);
+    });
+  </script>
+</body>
+</html>

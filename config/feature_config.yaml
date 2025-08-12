@@ -1,0 +1,21 @@
+preprocessing:
+  normalization:
+    method: "robust"
+    outlier_threshold: 3.0
+  missing_data:
+    fill_method: "forward_fill"
+    max_missing_ratio: 0.1
+    
+timeframes:
+  rolling_windows: [5, 10, 20, 50]  # Removed long windows
+  
+targets:
+  horizons: [1, 2, 3, 5]
+  thresholds:
+    buy: 0.015   # 1.5% minimum for day/swing trading
+    sell: -0.02  # 2% stop loss
+    
+feature_selection:
+  max_features: 50
+  correlation_threshold: 0.85
+  importance_threshold: 0.01

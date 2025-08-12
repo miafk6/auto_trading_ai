@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ML Trading Dashboard - Debug Mode</title>
+<style>
+  :root { 
+    --bg:#0d1117; --panel:#161b22; --muted:#7d8590; --line:#30363d; 
+    --accent:#58a6ff; --buy:#3fb950; --sell:#f85149; --warning:#d29922; 
+    --text:#e6edf3; --text-muted:#8b949e; --border:#21262d;
+    --success: #238636; --error: #da3633;
+  }
+  
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13, 17, 23, 0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+  
+  .header-content {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  
+  .logo {
+    font-weight: 600;
+    font-size: 18px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .status-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--error);
+    animation: pulse 2s infinite;
+  }
+  
+  .status-indicator.connected {
+    background: var(--success);
+  }
+  
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .label {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  
+  .select, .input, .btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 14px;
+    transition: all 0.2s ease;
+  }
+  
+  .btn {
+    cursor: pointer;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+  }
+  
+  .btn:hover {
+    background: var(--line);
+    transform: translateY(-1px);
+  }
+  
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  
+  .main-grid {
+    max-width: 1400px;
+    margin: 20px auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    padding: 0 20px;
+  }
+  
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+  
+  .panel-header {
+    margin: 0 0 16px 0;
+    font-size: 18px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  
+  .chart-container {
+    height: 500px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    position: relative;
+  }
+  
+  .debug-info {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin: 16px 0;
+    font-family: monospace;
+    font-size: 12px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  
+  .debug-section {
+    margin-bottom: 12px;
+  }
+  
+  .debug-title {
+    color: var(--accent);
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  
+  .error-message {
+    background: rgba(248, 81, 73, 0.1);
+    border: 1px solid var(--sell);
+    color: var(--sell);
+    padding: 12px;
+    border-radius: 6px;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  
+  .success-message {
+    background: rgba(63, 185, 80, 0.1);
+    border: 1px solid var(--buy);
+    color: var(--buy);
+    padding: 12px;
+    border-radius: 6px;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  
+  .loading {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    border-top-color: var(--accent);
+    animation: spin 1s ease-in-out infinite;
+  }
+  
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  
+  .chart-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    font-size: 16px;
+    text-align: center;
+  }
+  
+  .connection-test {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin: 8px 0;
+  }
+  
+  .test-status {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+  }
+  
+  .test-pass { background: var(--success); color: white; }
+  .test-fail { background: var(--error); color: white; }
+  .test-pending { background: var(--warning); color: white; }
+  
+  @media (max-width: 1200px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-content">
+    <div class="logo">
+      🤖 ML Trading Dashboard - DEBUG MODE
+      <div class="status-indicator" id="connectionStatus"></div>
+    </div>
+    <div class="controls">
+      <div class="control-group">
+        <label class="label">Ticker</label>
+        <select id="ticker" class="select">
+          <option value="">Loading...</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label class="label">Timeframe</label>
+        <select id="timeframe" class="select">
+          <option value="5m">5 minutes</option>
+          <option value="15m" selected>15 minutes</option>
+          <option value="1h">1 hour</option>
+          <option value="1d">1 day</option>
+          <option value="1wk">1 week</option>
+        </select>
+      </div>
+      <button id="refresh" class="btn">
+        🔄 Refresh
+      </button>
+      <button id="runTests" class="btn primary">
+        🧪 Run Tests
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="main-grid">
+  <!-- Chart Panel -->
+  <div class="panel">
+    <h3 class="panel-header">
+      Chart & Debug Information
+    </h3>
+    
+    <!-- Connection Tests -->
+    <div class="debug-section">
+      <div class="debug-title">Connection Tests:</div>
+      <div id="connectionTests">
+        <div class="connection-test">
+          <span>Server Status</span>
+          <span>Testing connection to ML server...</span>
+          <span class="test-status test-pending" id="serverTest">PENDING</span>
+        </div>
+        <div class="connection-test">
+          <span>Models Available</span>
+          <span>Checking if ML models are loaded...</span>
+          <span class="test-status test-pending" id="modelsTest">PENDING</span>
+        </div>
+        <div class="connection-test">
+          <span>Alpaca Connection</span>
+          <span>Testing Alpaca account connection...</span>
+          <span class="test-status test-pending" id="alpacaTest">PENDING</span>
+        </div>
+        <div class="connection-test">
+          <span>Chart Data</span>
+          <span>Testing chart data retrieval...</span>
+          <span class="test-status test-pending" id="chartDataTest">PENDING</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Chart Container -->
+    <div id="chart" class="chart-container">
+      <div class="chart-placeholder">
+        <div>
+          <div class="loading"></div>
+          <br>
+          Initializing chart... Run tests to diagnose issues.
+        </div>
+      </div>
+    </div>
+    
+    <!-- Debug Information -->
+    <div class="debug-info" id="debugLog">
+      <div class="debug-title">Debug Log:</div>
+      <div id="logContent">Starting debug session...</div>
+    </div>
+  </div>
+
+  <!-- Status Panel -->
+  <div class="panel">
+    <h3 class="panel-header">System Status</h3>
+    
+    <!-- API Responses -->
+    <div class="debug-section">
+      <div class="debug-title">Last API Responses:</div>
+      <div id="apiResponses" class="debug-info" style="max-height: 300px;">
+        No API calls made yet.
+      </div>
+    </div>
+    
+    <!-- Environment Check -->
+    <div class="debug-section">
+      <div class="debug-title">Environment:</div>
+      <div class="debug-info">
+        <div>User Agent: <span id="userAgent"></span></div>
+        <div>Window Size: <span id="windowSize"></span></div>
+        <div>Current URL: <span id="currentUrl"></span></div>
+        <div>Local Time: <span id="localTime"></span></div>
+      </div>
+    </div>
+    
+    <!-- Chart Debug -->
+    <div class="debug-section">
+      <div class="debug-title">Chart Status:</div>
+      <div id="chartStatus" class="debug-info">
+        Chart not initialized
+      </div>
+    </div>
+    
+    <!-- Manual Tests -->
+    <div class="debug-section">
+      <div class="debug-title">Manual Tests:</div>
+      <button class="btn" onclick="testChartLibrary()">Test Chart Library</button>
+      <button class="btn" onclick="testSampleData()">Load Sample Data</button>
+      <button class="btn" onclick="clearChart()">Clear Chart</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+class DebugDashboard {
+  constructor() {
+    this.API_BASE = window.location.origin;
+    this.chart = null;
+    this.candlestickSeries = null;
+    this.debugLog = [];
+    this.apiResponses = [];
+    
+    this.log("Debug dashboard initialized");
+    this.updateEnvironmentInfo();
+    this.initializeElements();
+    this.runInitialTests();
+  }
+
+  initializeElements() {
+    this.elements = {
+      ticker: document.getElementById('ticker'),
+      timeframe: document.getElementById('timeframe'),
+      refresh: document.getElementById('refresh'),
+      runTests: document.getElementById('runTests'),
+      connectionStatus: document.getElementById('connectionStatus'),
+      debugLog: document.getElementById('logContent'),
+      apiResponses: document.getElementById('apiResponses'),
+      chartStatus: document.getElementById('chartStatus'),
+      serverTest: document.getElementById('serverTest'),
+      modelsTest: document.getElementById('modelsTest'),
+      alpacaTest: document.getElementById('alpacaTest'),
+      chartDataTest: document.getElementById('chartDataTest')
+    };
+    
+    // Bind events
+    this.elements.refresh.addEventListener('click', () => this.runAllTests());
+    this.elements.runTests.addEventListener('click', () => this.runAllTests());
+    
+    this.log("Elements initialized");
+  }
+
+  updateEnvironmentInfo() {
+    document.getElementById('userAgent').textContent = navigator.userAgent;
+    document.getElementById('windowSize').textContent = `${window.innerWidth}x${window.innerHeight}`;
+    document.getElementById('currentUrl').textContent = window.location.href;
+    document.getElementById('localTime').textContent = new Date().toLocaleString();
+  }
+
+  log(message, type = 'info') {
+    const timestamp = new Date().toLocaleTimeString();
+    const logEntry = `[${timestamp}] ${type.toUpperCase()}: ${message}`;
+    this.debugLog.push(logEntry);
+    
+    // Keep only last 50 entries
+    if (this.debugLog.length > 50) {
+      this.debugLog = this.debugLog.slice(-50);
+    }
+    
+    this.elements.debugLog.innerHTML = this.debugLog.join('<br>');
+    this.elements.debugLog.scrollTop = this.elements.debugLog.scrollHeight;
+    
+    console.log(logEntry);
+  }
+
+  logApiResponse(endpoint, response, error = null) {
+    const timestamp = new Date().toLocaleTimeString();
+    let logEntry;
+    
+    if (error) {
+      logEntry = `[${timestamp}] ❌ ${endpoint}: ${error}`;
+    } else {
+      const responseSize = JSON.stringify(response).length;
+      logEntry = `[${timestamp}] ✅ ${endpoint}: ${response.status || 'success'} (${responseSize} bytes)`;
+    }
+    
+    this.apiResponses.unshift(logEntry);
+    
+    // Keep only last 20 entries
+    if (this.apiResponses.length > 20) {
+      this.apiResponses = this.apiResponses.slice(0, 20);
+    }
+    
+    this.elements.apiResponses.innerHTML = this.apiResponses.join('<br>');
+  }
+
+  async fetchJSON(url, options = {}) {
+    this.log(`Making request to: ${url}`);
+    
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers
+        }
+      });
+      
+      const text = await response.text();
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${text}`);
+      }
+      
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error(`Invalid JSON response: ${text.substring(0, 100)}`);
+      }
+      
+      this.logApiResponse(url, { status: response.status, data });
+      return data;
+      
+    } catch (error) {
+      this.logApiResponse(url, null, error.message);
+      throw error;
+    }
+  }
+
+  async runInitialTests() {
+    this.log("Running initial connection tests...");
+    await this.runAllTests();
+  }
+
+  async runAllTests() {
+    this.log("=== Starting comprehensive tests ===");
+    
+    // Reset test statuses
+    ['serverTest', 'modelsTest', 'alpacaTest', 'chartDataTest'].forEach(id => {
+      this.elements[id].textContent = 'TESTING';
+      this.elements[id].className = 'test-status test-pending';
+    });
+    
+    let allPassed = true;
+    
+    // Test 1: Server Status
+    try {
+      this.log("Testing server connection...");
+      const status = await this.fetchJSON(`${this.API_BASE}/api/status`);
+      this.elements.serverTest.textContent = 'PASS';
+      this.elements.serverTest.className = 'test-status test-pass';
+      this.log(`Server online: ${status.status}`);
+      this.log(`Loaded timeframes: ${status.loaded_timeframes?.join(', ') || 'none'}`);
+    } catch (error) {
+      this.elements.serverTest.textContent = 'FAIL';
+      this.elements.serverTest.className = 'test-status test-fail';
+      this.log(`Server test failed: ${error.message}`, 'error');
+      allPassed = false;
+    }
+    
+    // Test 2: Models
+    try {
+      this.log("Testing model availability...");
+      const models = await this.fetchJSON(`${this.API_BASE}/api/models`);
+      if (models.timeframes && Object.keys(models.timeframes).length > 0) {
+        this.elements.modelsTest.textContent = 'PASS';
+        this.elements.modelsTest.className = 'test-status test-pass';
+        this.log(`Models loaded for: ${Object.keys(models.timeframes).join(', ')}`);
+      } else {
+        throw new Error('No models loaded');
+      }
+    } catch (error) {
+      this.elements.modelsTest.textContent = 'FAIL';
+      this.elements.modelsTest.className = 'test-status test-fail';
+      this.log(`Models test failed: ${error.message}`, 'error');
+      allPassed = false;
+    }
+    
+    // Test 3: Alpaca
+    try {
+      this.log("Testing Alpaca connection...");
+      const account = await this.fetchJSON(`${this.API_BASE}/api/alpaca/account`);
+      if (account.error) {
+        throw new Error(account.error);
+      }
+      this.elements.alpacaTest.textContent = 'PASS';
+      this.elements.alpacaTest.className = 'test-status test-pass';
+      this.log(`Alpaca connected: ${account.status}, Equity: $${account.equity}`);
+    } catch (error) {
+      this.elements.alpacaTest.textContent = 'FAIL';
+      this.elements.alpacaTest.className = 'test-status test-fail';
+      this.log(`Alpaca test failed: ${error.message}`, 'error');
+      allPassed = false;
+    }
+    
+    // Test 4: Load tickers and chart data
+    try {
+      this.log("Testing ticker loading...");
+      const tickers = await this.fetchJSON(`${this.API_BASE}/api/trained-tickers?timeframe=15m`);
+      
+      if (tickers.tickers && tickers.tickers.length > 0) {
+        this.log(`Found ${tickers.tickers.length} tickers: ${tickers.tickers.slice(0, 5).join(', ')}${tickers.tickers.length > 5 ? '...' : ''}`);
+        
+        // Update ticker dropdown
+        const options = tickers.tickers.map(ticker => 
+          `<option value="${ticker}">${ticker}</option>`
+        ).join('');
+        this.elements.ticker.innerHTML = options;
+        
+        // Test chart data with first ticker
+        const firstTicker = tickers.tickers[0];
+        this.log(`Testing chart data for ${firstTicker}...`);
+        
+        const chartData = await this.fetchJSON(
+          `${this.API_BASE}/api/chart-data-trained/${firstTicker}?timeframe=15m&days=7`
+        );
+        
+        if (chartData.priceData && chartData.priceData.length > 0) {
+          this.elements.chartDataTest.textContent = 'PASS';
+          this.elements.chartDataTest.className = 'test-status test-pass';
+          this.log(`Chart data loaded: ${chartData.priceData.length} bars, ${chartData.signalData?.length || 0} signals`);
+          
+          // Try to initialize chart
+          await this.initializeChart(chartData);
+          
+        } else {
+          throw new Error('No price data returned');
+        }
+      } else {
+        throw new Error('No tickers available');
+      }
+    } catch (error) {
+      this.elements.chartDataTest.textContent = 'FAIL';
+      this.elements.chartDataTest.className = 'test-status test-fail';
+      this.log(`Chart data test failed: ${error.message}`, 'error');
+      allPassed = false;
+    }
+    
+    // Update connection status
+    this.elements.connectionStatus.className = allPassed ? 
+      'status-indicator connected' : 'status-indicator';
+    
+    this.log(`=== Tests completed. Overall: ${allPassed ? 'PASS' : 'FAIL'} ===`);
+    
+    if (!allPassed) {
+      this.showTroubleshootingTips();
+    }
+  }
+
+  async initializeChart(data = null) {
+    try {
+      this.log("Initializing chart...");
+      
+      const container = document.getElementById('chart');
+      container.innerHTML = ''; // Clear any existing content
+      
+      // Test if LightweightCharts is available
+      if (typeof LightweightCharts === 'undefined') {
+        throw new Error('LightweightCharts library not loaded');
+      }
+      
+      this.log("Creating chart instance...");
+      this.chart = LightweightCharts.createChart(container, {
+        layout: {
+          background: { type: 'solid', color: '#161b22' },
+          textColor: '#e6edf3'
+        },
+        rightPriceScale: {
+          borderColor: '#30363d',
+          textColor: '#7d8590'
+        },
+        timeScale: {
+          borderColor: '#30363d',
+          textColor: '#7d8590',
+          timeVisible: true,
+          secondsVisible: false
+        },
+        grid: {
+          vertLines: { color: '#21262d' },
+          horzLines: { color: '#21262d' }
+        },
+        width: container.clientWidth,
+        height: container.clientHeight
+      });
+
+      this.candlestickSeries = this.chart.addCandlestickSeries({
+        upColor: '#3fb950',
+        downColor: '#f85149',
+        borderVisible: false,
+        wickUpColor: '#3fb950',
+        wickDownColor: '#f85149'
+      });
+
+      this.log("Chart created successfully");
+      this.elements.chartStatus.innerHTML = "Chart initialized successfully";
+      
+      // Load data if provided
+      if (data && data.priceData) {
+        this.loadChartData(data);
+      } else {
+        this.log("No data provided to chart");
+      }
+      
+      // Handle resize
+      const resizeObserver = new ResizeObserver(() => {
+        if (this.chart) {
+          this.chart.applyOptions({
+            width: container.clientWidth,
+            height: container.clientHeight
+          });
+        }
+      });
+      resizeObserver.observe(container);
+      
+    } catch (error) {
+      this.log(`Chart initialization failed: ${error.message}`, 'error');
+      this.elements.chartStatus.innerHTML = `Chart failed: ${error.message}`;
+      
+      // Show error in chart container
+      const container = document.getElementById('chart');
+      container.innerHTML = `
+        <div class="chart-placeholder">
+          <div style="color: var(--error);">
+            ❌ Chart Error<br>
+            ${error.message}<br>
+            <small>Check debug log for details</small>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  loadChartData(data) {
+    try {
+      this.log(`Loading chart data: ${data.priceData.length} price points`);
+      
+      // Validate and convert data
+      const priceData = data.priceData.map((item, index) => {
+        if (!item.time || !item.open || !item.high || !item.low || !item.close) {
+          this.log(`Invalid data at index ${index}: ${JSON.stringify(item)}`, 'warning');
+          return null;
+        }
+        
+        return {
+          time: Number(item.time),
+          open: Number(item.open),
+          high: Number(item.high),
+          low: Number(item.low),
+          close: Number(item.close)
+        };
+      }).filter(item => item !== null);
+      
+      this.log(`Filtered data: ${priceData.length} valid points`);
+      
+      if (priceData.length === 0) {
+        throw new Error('No valid price data after filtering');
+      }
+      
+      this.candlestickSeries.setData(priceData);
+      
+      // Add markers if available
+      if (data.signalData && data.signalData.length > 0) {
+        const markers = data.signalData.map(signal => ({
+          time: Number(signal.time),
+          position: signal.action === 'BUY' ? 'belowBar' : 'aboveBar',
+          color: signal.action === 'BUY' ? '#3fb950' : '#f85149',
+          shape: signal.action === 'BUY' ? 'arrowUp' : 'arrowDown',
+          text: `${signal.action} ${(Number(signal.confidence) * 100).toFixed(0)}%`
+        }));
+        
+        this.candlestickSeries.setMarkers(markers);
+        this.log(`Added ${markers.length} signal markers`);
+      }
+      
+      // Fit content to view
+      this.chart.timeScale().fitContent();
+      
+      this.log("Chart data loaded successfully");
+      this.elements.chartStatus.innerHTML = `Chart loaded: ${priceData.length} bars, ${data.signalData?.length || 0} signals`;
+      
+    } catch (error) {
+      this.log(`Failed to load chart data: ${error.message}`, 'error');
+      this.elements.chartStatus.innerHTML = `Data loading failed: ${error.message}`;
+    }
+  }
+
+  showTroubleshootingTips() {
+    const tips = `
+    <div class="error-message">
+      <strong>Troubleshooting Tips:</strong><br>
+      
+      🔧 <strong>If Server Test Failed:</strong><br>
+      • Make sure server.py is running<br>
+      • Check if port 5000 is available<br>
+      • Verify .env file configuration<br><br>
+      
+      🤖 <strong>If Models Test Failed:</strong><br>
+      • Check if models/ directory exists<br>
+      • Verify model files are present<br>
+      • Check model file naming convention<br><br>
+      
+      🏦 <strong>If Alpaca Test Failed:</strong><br>
+      • Verify ALPACA_KEY_ID and ALPACA_SECRET_KEY in .env<br>
+      • Check Alpaca API permissions<br>
+      • Ensure account is active<br><br>
+      
+      📊 <strong>If Chart Data Test Failed:</strong><br>
+      • Check if training data exists<br>
+      • Verify data directory structure<br>
+      • Check timeframe configuration<br><br>
+      
+      💡 <strong>Next Steps:</strong><br>
+      1. Fix failed tests one by one<br>
+      2. Check server logs for detailed errors<br>
+      3. Use "Test Sample Data" button below<br>
+      4. Contact support if issues persist
+    </div>
+    `;
+    
+    const container = document.getElementById('chart');
+    container.innerHTML = tips;
+  }
+}
+
+// Global test functions
+function testChartLibrary() {
+  const dashboard = window.debugDashboard;
+  dashboard.log("Testing chart library availability...");
+  
+  if (typeof LightweightCharts === 'undefined') {
+    dashboard.log("❌ LightweightCharts not available", 'error');
+    return;
+  }
+  
+  dashboard.log("✅ LightweightCharts library loaded");
+  dashboard.log(`Version info: ${JSON.stringify(LightweightCharts.version || 'unknown')}`);
+}
+
+function testSampleData() {
+  const dashboard = window.debugDashboard;
+  dashboard.log("Loading sample chart data...");
+  
+  const sampleData = {
+    priceData: [
+      { time: 1640995200, open: 150, high: 155, low: 148, close: 153 },
+      { time: 1641081600, open: 153, high: 158, low: 151, close: 156 },
+      { time: 1641168000, open: 156, high: 160, low: 154, close: 158 },
+      { time: 1641254400, open: 158, high: 162, low: 156, close: 160 },
+      { time: 1641340800, open: 160, high: 165, low: 158, close: 163 }
+    ],
+    signalData: [
+      { time: 1641081600, action: 'BUY', confidence: 0.85 },
+      { time: 1641340800, action: 'SELL', confidence: 0.78 }
+    ]
+  };
+  
+  if (!dashboard.chart) {
+    dashboard.initializeChart(sampleData);
+  } else {
+    dashboard.loadChartData(sampleData);
+  }
+}
+
+function clearChart() {
+  const dashboard = window.debugDashboard;
+  dashboard.log("Clearing chart...");
+  
+  const container = document.getElementById('chart');
+  container.innerHTML = `
+    <div class="chart-placeholder">
+      <div>Chart cleared. Run tests or load sample data.</div>
+    </div>
+  `;
+  
+  if (dashboard.chart) {
+    dashboard.chart.remove();
+    dashboard.chart = null;
+    dashboard.candlestickSeries = null;
+  }
+  
+  dashboard.elements.chartStatus.innerHTML = "Chart cleared";
+}
+
+// Initialize debug dashboard when DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+  window.debugDashboard = new DebugDashboard();
+});
+
+// Handle page unload
+window.addEventListener('beforeunload', () => {
+  if (window.debugDashboard?.chart) {
+    window.debugDashboard.chart.remove();
+  }
+});
+</script>
+</body>
+</html>

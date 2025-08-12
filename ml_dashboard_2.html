@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Trading Dashboard - Debug Version</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #ffffff;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #fff, #64b5f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .debug-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .debug-section h2 {
+            color: #64b5f6;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .status-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #64b5f6;
+        }
+
+        .status-card h3 {
+            color: #64b5f6;
+            margin-bottom: 8px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online { background-color: #4caf50; }
+        .status-offline { background-color: #f44336; }
+        .status-degraded { background-color: #ff9800; }
+
+        .test-button {
+            background: linear-gradient(45deg, #64b5f6, #2196f3);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.2s;
+        }
+
+        .test-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .test-button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .log-area {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .input-group input, .input-group select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .json-display {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+
+        .error {
+            color: #ff6b6b;
+        }
+
+        .success {
+            color: #51cf66;
+        }
+
+        .warning {
+            color: #ffd43b;
+        }
+
+        .tab-container {
+            margin-bottom: 20px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        .tab-button {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .tab-button.active {
+            background: rgba(100, 181, 246, 0.3);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 ML Trading Dashboard - Debug Mode</h1>
+            <p>Server diagnostics and API testing interface</p>
+        </div>
+
+        <div class="debug-section">
+            <h2>🔍 Server Status</h2>
+            <div class="status-grid">
+                <div class="status-card">
+                    <h3>Server Connection</h3>
+                    <div id="server-status">
+                        <span class="status-indicator status-offline"></span>
+                        <span>Checking...</span>
+                    </div>
+                </div>
+                <div class="status-card">
+                    <h3>Models Loaded</h3>
+                    <div id="models-status">
+                        <span class="status-indicator status-offline"></span>
+                        <span>Unknown</span>
+                    </div>
+                </div>
+                <div class="status-card">
+                    <h3>Alpaca Connection</h3>
+                    <div id="alpaca-status">
+                        <span class="status-indicator status-offline"></span>
+                        <span>Disconnected</span>
+                    </div>
+                </div>
+                <div class="status-card">
+                    <h3>Redis Cache</h3>
+                    <div id="redis-status">
+                        <span class="status-indicator status-offline"></span>
+                        <span>Unknown</span>
+                    </div>
+                </div>
+            </div>
+            <button class="test-button" onclick="checkServerStatus()">🔄 Refresh Status</button>
+        </div>
+
+        <div class="tab-container">
+            <div class="tab-buttons">
+                <button class="tab-button active" onclick="switchTab('api-tests')">API Tests</button>
+                <button class="tab-button" onclick="switchTab('ticker-search')">Ticker Search</button>
+                <button class="tab-button" onclick="switchTab('live-data')">Live Data</button>
+                <button class="tab-button" onclick="switchTab('logs')">Logs</button>
+            </div>
+
+            <div id="api-tests" class="tab-content active">
+                <div class="debug-section">
+                    <h2>🔬 API Endpoint Tests</h2>
+                    <div class="input-group">
+                        <button class="test-button" onclick="testEndpoint('/api/health')">Test Health</button>
+                        <button class="test-button" onclick="testEndpoint('/api/status')">Test Status</button>
+                        <button class="test-button" onclick="testEndpoint('/api/models')">Test Models</button>
+                        <button class="test-button" onclick="testEndpoint('/api/trained-tickers')">Test Tickers</button>
+                    </div>
+                    <div id="api-results" class="json-display">
+                        Click a test button to see API responses...
+                    </div>
+                </div>
+            </div>
+
+            <div id="ticker-search" class="tab-content">
+                <div class="debug-section">
+                    <h2>🔍 Ticker Search Test</h2>
+                    <div class="input-group">
+                        <input type="text" id="ticker-input" placeholder="Enter ticker (e.g., AAPL)" value="AAPL">
+                        <select id="timeframe-select">
+                            <option value="5m">5 minutes</option>
+                            <option value="15m" selected>15 minutes</option>
+                            <option value="1h">1 hour</option>
+                            <option value="1d">1 day</option>
+                            <option value="1wk">1 week</option>
+                        </select>
+                        <button class="test-button" onclick="testTickerSearch()">Search Ticker</button>
+                        <button class="test-button" onclick="testChartData()">Get Chart Data</button>
+                    </div>
+                    <div id="ticker-results" class="json-display">
+                        Enter a ticker and test...
+                    </div>
+                </div>
+            </div>
+
+            <div id="live-data" class="tab-content">
+                <div class="debug-section">
+                    <h2>📊 Live Data Test</h2>
+                    <div class="input-group">
+                        <button class="test-button" onclick="testLiveSignal()">Get Live Signal</button>
+                        <button class="test-button" onclick="sendTestWebhook()">Send Test Webhook</button>
+                        <button class="test-button" onclick="checkLiveBuffers()">Check Live Buffers</button>
+                    </div>
+                    <div id="live-results" class="json-display">
+                        Test live data endpoints...
+                    </div>
+                </div>
+            </div>
+
+            <div id="logs" class="tab-content">
+                <div class="debug-section">
+                    <h2>📝 Debug Logs</h2>
+                    <button class="test-button" onclick="clearLogs()">Clear Logs</button>
+                    <div id="debug-logs" class="log-area">
+                        Debug logs will appear here...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let debugLogs = [];
+        const API_BASE = window.location.origin;
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${type.toUpperCase()}: ${message}`;
+            debugLogs.push(logEntry);
+            
+            const logsElement = document.getElementById('debug-logs');
+            if (logsElement) {
+                logsElement.textContent = debugLogs.slice(-50).join('\n');
+                logsElement.scrollTop = logsElement.scrollHeight;
+            }
+            
+            console.log(logEntry);
+        }
+
+        function clearLogs() {
+            debugLogs = [];
+            document.getElementById('debug-logs').textContent = 'Debug logs cleared...';
+        }
+
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active from all buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabId).classList.add('active');
+            
+            // Mark button as active
+            event.target.classList.add('active');
+        }
+
+        async function makeRequest(endpoint, options = {}) {
+            try {
+                log(`Making request to ${endpoint}`);
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                
+                const data = await response.json();
+                log(`Response from ${endpoint}: ${response.status}`, response.ok ? 'success' : 'error');
+                
+                return {
+                    status: response.status,
+                    ok: response.ok,
+                    data: data
+                };
+            } catch (error) {
+                log(`Error requesting ${endpoint}: ${error.message}`, 'error');
+                return {
+                    status: 0,
+                    ok: false,
+                    error: error.message
+                };
+            }
+        }
+
+        async function checkServerStatus() {
+            log('Checking server status...');
+            
+            // Test basic health
+            const health = await makeRequest('/api/health');
+            const status = await makeRequest('/api/status');
+            
+            // Update UI
+            updateStatusIndicator('server-status', health.ok, health.ok ? 'Online' : 'Offline');
+            
+            if (status.ok && status.data) {
+                const data = status.data;
+                updateStatusIndicator('models-status', 
+                    data.loaded_timeframes && data.loaded_timeframes.length > 0,
+                    `${data.loaded_timeframes ? data.loaded_timeframes.length : 0} timeframes`
+                );
+                
+                updateStatusIndicator('alpaca-status', 
+                    data.alpaca_connected,
+                    data.alpaca_connected ? 'Connected' : 'Disconnected'
+                );
+                
+                updateStatusIndicator('redis-status', 
+                    data.redis_connected,
+                    data.redis_connected ? 'Connected' : 'Disconnected'
+                );
+            }
+        }
+
+        function updateStatusIndicator(elementId, isOk, text) {
+            const element = document.getElementById(elementId);
+            const indicator = element.querySelector('.status-indicator');
+            const textSpan = element.querySelector('span:last-child');
+            
+            indicator.className = `status-indicator ${isOk ? 'status-online' : 'status-offline'}`;
+            textSpan.textContent = text;
+        }
+
+        async function testEndpoint(endpoint) {
+            const result = await makeRequest(endpoint);
+            const resultsDiv = document.getElementById('api-results');
+            
+            resultsDiv.innerHTML = `
+                <div class="${result.ok ? 'success' : 'error'}">
+                    <strong>Endpoint:</strong> ${endpoint}<br>
+                    <strong>Status:</strong> ${result.status}<br>
+                    <strong>Response:</strong>
+                </div>
+                <pre>${JSON.stringify(result.data || result.error, null, 2)}</pre>
+            `;
+        }
+
+        async function testTickerSearch() {
+            const ticker = document.getElementById('ticker-input').value.toUpperCase();
+            const timeframe = document.getElementById('timeframe-select').value;
+            
+            if (!ticker) {
+                log('Please enter a ticker symbol', 'warning');
+                return;
+            }
+            
+            log(`Testing ticker search for ${ticker} on ${timeframe}`);
+            
+            // Test multiple endpoints
+            const searchResult = await makeRequest(`/api/search-tickers?q=${ticker}&timeframe=${timeframe}`);
+            const checkResult = await makeRequest(`/api/check-ticker?ticker=${ticker}&timeframe=${timeframe}`);
+            
+            const resultsDiv = document.getElementById('ticker-results');
+            resultsDiv.innerHTML = `
+                <div class="success"><strong>Search Results:</strong></div>
+                <pre>${JSON.stringify(searchResult.data, null, 2)}</pre>
+                
+                <div class="success"><strong>Ticker Check:</strong></div>
+                <pre>${JSON.stringify(checkResult.data, null, 2)}</pre>
+            `;
+        }
+
+        async function testChartData() {
+            const ticker = document.getElementById('ticker-input').value.toUpperCase();
+            const timeframe = document.getElementById('timeframe-select').value;
+            
+            if (!ticker) {
+                log('Please enter a ticker symbol', 'warning');
+                return;
+            }
+            
+            log(`Testing chart data for ${ticker} on ${timeframe}`);
+            
+            // Try both trained and live data endpoints
+            const trainedResult = await makeRequest(`/api/chart-data-trained/${ticker}?timeframe=${timeframe}`);
+            const liveResult = await makeRequest(`/api/chart-data-live/${ticker}?timeframe=${timeframe}`);
+            
+            const resultsDiv = document.getElementById('ticker-results');
+            resultsDiv.innerHTML = `
+                <div class="${trainedResult.ok ? 'success' : 'error'}"><strong>Trained Data (Status: ${trainedResult.status}):</strong></div>
+                <pre>${JSON.stringify(trainedResult.data || trainedResult.error, null, 2)}</pre>
+                
+                <div class="${liveResult.ok ? 'success' : 'error'}"><strong>Live Data (Status: ${liveResult.status}):</strong></div>
+                <pre>${JSON.stringify(liveResult.data || liveResult.error, null, 2)}</pre>
+            `;
+        }
+
+        async function testLiveSignal() {
+            const ticker = document.getElementById('ticker-input').value.toUpperCase() || 'AAPL';
+            const timeframe = document.getElementById('timeframe-select').value;
+            
+            const result = await makeRequest(`/api/live-signal/${ticker}?timeframe=${timeframe}`);
+            
+            const resultsDiv = document.getElementById('live-results');
+            resultsDiv.innerHTML = `
+                <div class="${result.ok ? 'success' : 'error'}"><strong>Live Signal (Status: ${result.status}):</strong></div>
+                <pre>${JSON.stringify(result.data || result.error, null, 2)}</pre>
+            `;
+        }
+
+        async function sendTestWebhook() {
+            const ticker = document.getElementById('ticker-input').value.toUpperCase() || 'AAPL';
+            const timeframe = document.getElementById('timeframe-select').value;
+            
+            const testData = {
+                ticker: ticker,
+                timeframe: timeframe,
+                open: 150.00,
+                high: 152.00,
+                low: 149.50,
+                close: 151.25,
+                volume: 1000000,
+                ts: Math.floor(Date.now() / 1000)
+            };
+            
+            const result = await makeRequest('/webhook/bar', {
+                method: 'POST',
+                body: JSON.stringify(testData)
+            });
+            
+            const resultsDiv = document.getElementById('live-results');
+            resultsDiv.innerHTML = `
+                <div class="${result.ok ? 'success' : 'error'}"><strong>Webhook Test (Status: ${result.status}):</strong></div>
+                <pre>${JSON.stringify(result.data || result.error, null, 2)}</pre>
+            `;
+        }
+
+        async function checkLiveBuffers() {
+            const result = await makeRequest('/api/status');
+            
+            const resultsDiv = document.getElementById('live-results');
+            if (result.ok && result.data.live_buffers) {
+                resultsDiv.innerHTML = `
+                    <div class="success"><strong>Live Buffers:</strong></div>
+                    <pre>${JSON.stringify(result.data.live_buffers, null, 2)}</pre>
+                `;
+            } else {
+                resultsDiv.innerHTML = `
+                    <div class="error"><strong>Could not retrieve live buffer status</strong></div>
+                    <pre>${JSON.stringify(result.data || result.error, null, 2)}</pre>
+                `;
+            }
+        }
+
+        // Initialize the dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            log('Debug dashboard loaded');
+            checkServerStatus();
+            
+            // Auto-refresh status every 30 seconds
+            setInterval(checkServerStatus, 30000);
+        });
+    </script>
+</body>
+</html>

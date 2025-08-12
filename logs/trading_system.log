@@ -1,0 +1,256 @@
+2025-08-10 03:02:55,051 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 03:02:55,051 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 03:02:55,053 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 03:03:22,894 - trading_system - INFO - build_and_train_for_target:179 - Loaded 39164 rows with 810 columns
+2025-08-10 03:03:22,895 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 03:03:24,513 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 03:03:24,802 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 03:03:26,899 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 1.000
+2025-08-10 03:03:27,097 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_030326_1h
+2025-08-10 03:03:27,298 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 03:03:27,298 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1h
+2025-08-10 03:03:27,364 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 03:03:27,365 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 03:03:27,365 - trading_system - INFO - run_training_mode:370 -   1h: success
+2025-08-10 03:03:27,366 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_030326_1h
+2025-08-10 03:03:27,366 - trading_system - INFO - start_production_system:352 - Starting production trading system
+2025-08-10 03:10:02,090 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 03:10:02,091 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 03:10:02,093 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 03:10:09,913 - trading_system - ERROR - build_and_train_for_target:213 - Training failed for 1h: No data could be loaded
+2025-08-10 03:10:09,916 - trading_system - ERROR - train_models:331 - Training failed for 1h: No data could be loaded
+2025-08-10 03:10:09,916 - trading_system - INFO - train_models:341 - Continuing with other timeframes due to graceful degradation
+2025-08-10 03:10:09,945 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 03:10:09,946 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 03:10:09,946 - trading_system - INFO - run_training_mode:370 -   1h: failed
+2025-08-10 03:10:09,946 - trading_system - INFO - start_production_system:352 - Starting production trading system
+2025-08-10 03:15:42,739 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 03:15:42,740 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 03:15:42,741 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 03:15:47,909 - trading_system - ERROR - build_and_train_for_target:213 - Training failed for 1h: No data could be loaded
+2025-08-10 03:15:47,913 - trading_system - ERROR - train_models:331 - Training failed for 1h: No data could be loaded
+2025-08-10 03:15:47,913 - trading_system - INFO - train_models:341 - Continuing with other timeframes due to graceful degradation
+2025-08-10 03:15:47,944 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 03:15:47,944 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 03:15:47,944 - trading_system - INFO - run_training_mode:370 -   1h: failed
+2025-08-10 03:15:47,945 - trading_system - INFO - start_production_system:352 - Starting production trading system
+2025-08-10 03:20:00,440 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 03:20:00,440 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 03:20:00,442 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 03:20:01,640 - trading_system - INFO - build_and_train_for_target:179 - Loaded 39164 rows with 242 columns
+2025-08-10 03:20:01,640 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 03:20:02,085 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 03:20:02,086 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 03:21:01,784 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.421 below minimum threshold 0.85
+2025-08-10 03:21:01,785 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.421
+2025-08-10 03:21:02,643 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_032101_1h
+2025-08-10 03:21:02,813 - trading_system - WARNING - _test_signal_generation:291 - Signal generation test produced no results
+2025-08-10 03:21:02,814 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1h
+2025-08-10 03:21:02,849 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 03:21:02,850 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 03:21:02,850 - trading_system - INFO - run_training_mode:370 -   1h: success
+2025-08-10 03:21:02,851 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_032101_1h
+2025-08-10 03:21:02,851 - trading_system - INFO - start_production_system:352 - Starting production trading system
+2025-08-10 03:29:44,650 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 03:29:44,650 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 03:29:44,652 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 03:29:45,708 - trading_system - INFO - build_and_train_for_target:179 - Loaded 39164 rows with 242 columns
+2025-08-10 03:29:45,708 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 03:29:46,021 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 03:29:46,023 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 03:30:36,922 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.421 below minimum threshold 0.85
+2025-08-10 03:30:36,923 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.421
+2025-08-10 03:30:37,767 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_033036_1h
+2025-08-10 03:30:37,930 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 03:30:37,930 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1h
+2025-08-10 03:30:37,970 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 03:31:31,631 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 03:31:31,632 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 03:31:31,633 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 03:31:32,702 - trading_system - INFO - build_and_train_for_target:179 - Loaded 39164 rows with 242 columns
+2025-08-10 03:31:32,702 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 03:31:33,005 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 03:31:33,005 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 03:32:23,293 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.421 below minimum threshold 0.85
+2025-08-10 03:32:23,293 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.421
+2025-08-10 03:32:24,114 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_033223_1h
+2025-08-10 03:32:24,285 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 03:32:24,286 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1h
+2025-08-10 03:32:24,327 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 03:32:24,328 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 03:32:24,328 - trading_system - INFO - run_training_mode:370 -   1h: success
+2025-08-10 03:32:24,329 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_033223_1h
+2025-08-10 03:33:05,322 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 03:33:05,323 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 03:33:05,324 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 03:33:06,372 - trading_system - INFO - build_and_train_for_target:179 - Loaded 39164 rows with 242 columns
+2025-08-10 03:33:06,372 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 03:33:06,773 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 03:33:06,775 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 03:34:00,044 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.421 below minimum threshold 0.85
+2025-08-10 03:34:00,044 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.421
+2025-08-10 03:34:01,011 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_033400_1h
+2025-08-10 03:34:01,208 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 03:34:01,209 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1h
+2025-08-10 03:34:01,253 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 03:36:21,401 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 03:36:21,401 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 03:36:21,403 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 03:36:22,376 - trading_system - INFO - build_and_train_for_target:179 - Loaded 39164 rows with 242 columns
+2025-08-10 03:36:22,376 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 03:36:23,260 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 03:36:23,264 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 03:37:16,544 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.421 below minimum threshold 0.85
+2025-08-10 03:37:16,544 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.421
+2025-08-10 03:37:17,636 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_033716_1h
+2025-08-10 03:37:17,850 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 03:37:17,852 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1h
+2025-08-10 03:37:17,894 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 04:00:31,136 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 04:00:31,156 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 04:00:31,156 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 04:00:36,069 - trading_system - INFO - build_and_train_for_target:179 - Loaded 109188 rows with 242 columns
+2025-08-10 04:00:36,069 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 04:00:36,636 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 04:00:36,636 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 04:02:57,979 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.442 below minimum threshold 0.85
+2025-08-10 04:02:57,979 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.442
+2025-08-10 04:02:59,409 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_040257_1h
+2025-08-10 04:02:59,566 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 04:02:59,566 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1h
+2025-08-10 04:02:59,646 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 04:02:59,646 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 04:02:59,646 - trading_system - INFO - run_training_mode:370 -   1h: success
+2025-08-10 04:02:59,646 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_040257_1h
+2025-08-10 04:09:23,588 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 04:09:23,588 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 15m
+2025-08-10 04:09:23,590 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 04:09:35,084 - trading_system - INFO - build_and_train_for_target:179 - Loaded 133353 rows with 242 columns
+2025-08-10 04:09:35,085 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 04:09:36,048 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 04:09:36,049 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 04:12:29,421 - trading_system - ERROR - build_and_train_for_target:213 - Training failed for 15m: No results found for target timeframe 15m
+2025-08-10 04:12:29,424 - trading_system - ERROR - train_models:331 - Training failed for 15m: No results found for target timeframe 15m
+2025-08-10 04:12:29,426 - trading_system - INFO - train_models:341 - Continuing with other timeframes due to graceful degradation
+2025-08-10 04:12:29,506 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1h
+2025-08-10 04:12:29,507 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 04:12:35,913 - trading_system - INFO - build_and_train_for_target:179 - Loaded 224259 rows with 242 columns
+2025-08-10 04:12:35,913 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 04:12:37,230 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 04:12:37,231 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 04:17:14,015 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.452 below minimum threshold 0.85
+2025-08-10 04:17:14,016 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.452
+2025-08-10 04:17:15,522 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_041714_1h
+2025-08-10 04:17:15,694 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 04:17:15,694 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1h
+2025-08-10 04:17:15,829 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1D
+2025-08-10 04:17:15,830 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 04:17:16,072 - trading_system - ERROR - build_and_train_for_target:213 - Training failed for 1D: No data could be loaded
+2025-08-10 04:17:16,260 - trading_system - ERROR - train_models:331 - Training failed for 1D: No data could be loaded
+2025-08-10 04:17:16,296 - trading_system - INFO - train_models:341 - Continuing with other timeframes due to graceful degradation
+2025-08-10 04:17:16,297 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 04:17:16,298 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 04:17:16,300 - trading_system - INFO - run_training_mode:370 -   15m: failed
+2025-08-10 04:17:16,301 - trading_system - INFO - run_training_mode:370 -   1h: success
+2025-08-10 04:17:16,302 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_041714_1h
+2025-08-10 04:17:16,303 - trading_system - INFO - run_training_mode:370 -   1D: failed
+2025-08-10 14:12:42,021 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 14:12:42,158 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 15m
+2025-08-10 14:12:42,158 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 14:12:55,753 - trading_system - INFO - build_and_train_for_target:179 - Loaded 133353 rows with 242 columns
+2025-08-10 14:12:55,753 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 14:12:56,558 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 14:12:56,568 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 14:15:44,237 - trading_system - ERROR - build_and_train_for_target:213 - Training failed for 15m: No results found for target timeframe 15m
+2025-08-10 14:15:44,237 - trading_system - ERROR - train_models:331 - Training failed for 15m: No results found for target timeframe 15m
+2025-08-10 14:15:44,237 - trading_system - INFO - train_models:341 - Continuing with other timeframes due to graceful degradation
+2025-08-10 14:15:44,321 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 14:15:44,321 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 14:15:44,321 - trading_system - INFO - run_training_mode:370 -   15m: failed
+2025-08-10 14:22:05,911 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 14:22:05,911 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 15m
+2025-08-10 14:22:05,921 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 14:22:09,713 - trading_system - INFO - build_and_train_for_target:179 - Loaded 133353 rows with 242 columns
+2025-08-10 14:22:09,713 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 14:22:10,613 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 14:22:10,613 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 14:24:55,726 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.541 below minimum threshold 0.85
+2025-08-10 14:24:55,726 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.541
+2025-08-10 14:24:57,142 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_142455_15m
+2025-08-10 14:24:57,315 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 14:24:57,315 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 15m
+2025-08-10 14:24:57,402 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 14:24:57,402 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 14:24:57,402 - trading_system - INFO - run_training_mode:370 -   15m: success
+2025-08-10 14:24:57,402 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_142455_15m
+2025-08-10 17:52:07,020 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 17:52:07,140 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 5m
+2025-08-10 17:52:07,150 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 17:52:47,038 - trading_system - INFO - build_and_train_for_target:179 - Loaded 717347 rows with 242 columns
+2025-08-10 17:52:47,038 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 17:52:50,972 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 17:52:50,972 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 18:17:14,260 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.689 below minimum threshold 0.85
+2025-08-10 18:17:14,377 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.689
+2025-08-10 18:17:22,167 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_181714_5m
+2025-08-10 18:17:23,427 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 18:17:23,427 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 5m
+2025-08-10 18:17:24,184 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 15m
+2025-08-10 18:17:24,271 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 18:18:24,687 - trading_system - INFO - build_and_train_for_target:179 - Loaded 266775 rows with 242 columns
+2025-08-10 18:18:24,687 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 18:18:28,344 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 18:18:28,344 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 18:25:57,551 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.597 below minimum threshold 0.85
+2025-08-10 18:25:57,551 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.597
+2025-08-10 18:26:00,412 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_182557_15m
+2025-08-10 18:26:00,569 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 18:26:00,569 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 15m
+2025-08-10 18:26:00,739 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 18:26:00,739 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 18:26:00,739 - trading_system - INFO - run_training_mode:370 -   5m: success
+2025-08-10 18:26:00,739 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_181714_5m
+2025-08-10 18:26:00,739 - trading_system - INFO - run_training_mode:370 -   15m: success
+2025-08-10 18:26:00,739 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_182557_15m
+2025-08-10 19:33:24,315 - trading_system - INFO - train_models:316 - Starting model training process
+2025-08-10 19:33:24,541 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 5m
+2025-08-10 19:33:24,541 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 19:36:00,437 - trading_system - INFO - build_and_train_for_target:179 - Loaded 1757576 rows with 242 columns
+2025-08-10 19:36:00,554 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 19:36:15,599 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 19:36:15,609 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 20:24:25,362 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.726 below minimum threshold 0.85
+2025-08-10 20:24:25,362 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.726
+2025-08-10 20:24:33,572 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_202425_5m
+2025-08-10 20:24:33,823 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 20:24:33,823 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 5m
+2025-08-10 20:24:34,722 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 15m
+2025-08-10 20:24:34,762 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 20:25:56,259 - trading_system - INFO - build_and_train_for_target:179 - Loaded 664999 rows with 242 columns
+2025-08-10 20:25:56,259 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 20:26:03,260 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 20:26:03,260 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 20:44:36,072 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.642 below minimum threshold 0.85
+2025-08-10 20:44:36,073 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.642
+2025-08-10 20:44:42,140 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_204436_15m
+2025-08-10 20:44:42,483 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 20:44:42,483 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 15m
+2025-08-10 20:44:43,206 - trading_system - INFO - build_and_train_for_target:155 - Starting training for target timeframe: 1d
+2025-08-10 20:44:43,206 - trading_system - INFO - build_and_train_for_target:169 - Loading and preparing data...
+2025-08-10 20:45:39,333 - trading_system - INFO - build_and_train_for_target:179 - Loaded 546442 rows with 242 columns
+2025-08-10 20:45:39,333 - trading_system - INFO - build_and_train_for_target:182 - Creating features...
+2025-08-10 20:45:45,328 - trading_system - INFO - build_and_train_for_target:187 - Creating labels...
+2025-08-10 20:45:45,330 - trading_system - INFO - build_and_train_for_target:194 - Training models...
+2025-08-10 21:04:15,612 - trading_system - WARNING - _validate_results:230 - Best accuracy 0.345 below minimum threshold 0.85
+2025-08-10 21:04:15,624 - trading_system - INFO - _validate_results:234 - Validation passed - best accuracy: 0.345
+2025-08-10 21:04:19,668 - trading_system - INFO - _save_artifacts:270 - Artifacts saved to: models/bundle_20250810_210415_1d
+2025-08-10 21:04:20,179 - trading_system - INFO - _test_signal_generation:288 - Signal generation test passed - 100 predictions
+2025-08-10 21:04:20,179 - trading_system - INFO - build_and_train_for_target:209 - Training completed successfully for 1d
+2025-08-10 21:04:20,474 - trading_system - INFO - train_models:346 - Model training process completed
+2025-08-10 21:04:20,474 - trading_system - INFO - run_training_mode:367 - Training Summary:
+2025-08-10 21:04:20,475 - trading_system - INFO - run_training_mode:370 -   5m: success
+2025-08-10 21:04:20,475 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_202425_5m
+2025-08-10 21:04:20,476 - trading_system - INFO - run_training_mode:370 -   15m: success
+2025-08-10 21:04:20,476 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_204436_15m
+2025-08-10 21:04:20,476 - trading_system - INFO - run_training_mode:370 -   1d: success
+2025-08-10 21:04:20,477 - trading_system - INFO - run_training_mode:372 -     Model saved to: models/bundle_20250810_210415_1d

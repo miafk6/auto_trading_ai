@@ -1,0 +1,23 @@
+{
+  "data": {
+    "base_path": "./data/processed_features",
+    "target_timeframes": ["1h"],
+    "feature_timeframes": ["5m","15m","1h","1d","1wk"],
+    "scan_interval_minutes": 5,
+    "max_concurrent_requests": 50
+  },
+  "market_scanner": {
+    "universes": ["sp500", "nasdaq100", "trending"],
+    "screening_thresholds": {
+      "min_overall_score": 50,
+      "min_ml_confidence": 0.85,
+      "min_volume_surge": 1.5,
+      "min_momentum_1h": 1.0
+    },
+    "alerts": {
+      "enabled": true,
+      "methods": ["email", "webhook", "file"],
+      "min_opportunities": 3
+    }
+  }
+}

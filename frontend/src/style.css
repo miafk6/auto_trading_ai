@@ -1,0 +1,70 @@
+:root {
+  --bg: #0f1115;
+  --panel: #151924;
+  --text: #eaeefb;
+  --muted: #9aa4b2;
+  --accent: #3b82f6;
+  --accent-2: #16a34a;
+  --danger: #ef4444;
+  --border: #212735;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial; }
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 220px 1fr auto;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.input {
+  background: #0e1320;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 10px;
+  outline: none;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #0f1526;
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+}
+.btn:hover { filter: brightness(1.15); }
+.btn.buy { border-color: rgba(22,163,74,.3); color: #d1fae5; background: rgba(22,163,74,.15); }
+.btn.sell { border-color: rgba(239,68,68,.3); color: #fee2e2; background: rgba(239,68,68,.15); }
+
+.chart-wrap {
+  padding: 12px 16px 16px;
+}
+
+.status {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.kv {
+  background: #0e1320;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
